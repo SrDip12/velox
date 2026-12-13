@@ -6,6 +6,7 @@ import {
   THEME_IDS,
   checkContrast,
   contrastRatio,
+  missingExplicitThemeTokens,
   parseColor,
   parseThemeRules,
   resolveColor,
@@ -42,10 +43,13 @@ describe("contrast math", () => {
   });
 });
 
-describe("every theme meets AA", () => {
+describe("every theme meets AA and defines all required tokens", () => {
   for (const theme of THEME_IDS) {
     for (const mode of ["dark", "light"] as const) {
       it(`${theme} · ${mode}`, () => {
+        const missing = missingExplicitThemeTokens(rules, theme, mode);
+        assert.deepEqual(missing, [], `${theme}/${mode} missing explicit CSS tokens`);
+
         const vars = resolveThemeVars(rules, theme, mode);
         const failures = checkContrast(vars, [
           ...CONTRAST_CONTRACT,

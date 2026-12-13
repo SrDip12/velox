@@ -8,6 +8,7 @@ import {
   createGruvboxScene,
   createMatrixScene,
   createNordScene,
+  createObsidianScene,
   createSynthwaveScene,
   createTokyoNightScene,
 } from "./custom/customScenes";
@@ -27,6 +28,7 @@ export const SCENES: Record<string, (mode: ColorMode) => Scene> = {
   dracula: createDraculaScene,
   gruvbox: createGruvboxScene,
   matrix: createMatrixScene,
+  obsidian: createObsidianScene,
 };
 
 export function createSceneById(id: string, mode: ColorMode): Scene | null {

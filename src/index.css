@@ -62,6 +62,76 @@
 
 /* ---- Dark Mode Themes ---------------------------------------------------------------- */
 
+/* Rebind surface-derived tokens on every themed subtree so nested previews never leak a parent theme. */
+[data-agent-theme] {
+  --velox-modal-bg: var(--velox-surface);
+  --velox-card-bg: var(--velox-surface);
+}
+
+/* Default theme: Velox Slate (explicit block so nested previews stay self-contained). */
+[data-agent-theme="default"] {
+  --velox-canvas: #0B0D12;
+  --velox-surface: #11141C;
+  --velox-elevated: #171B26;
+  --velox-hover: #1C2130;
+  --velox-active: #1F2638;
+  --velox-ink: #E6EAF2;
+  --velox-ink-secondary: #98A2B8;
+  --velox-ink-muted: #7A849A;
+  --velox-ink-soft: #7E889E;
+  --velox-ink-faint: #737F94;
+  --velox-accent: #4E8DF5;
+  --velox-accent-soft: #9CC2FF;
+}
+
+/* Custom Theme: Aurora (reactive aurora teal & midnight indigo chrome) */
+[data-agent-theme="aurora"] {
+  --velox-canvas: #0B0D14;
+  --velox-surface: #111522;
+  --velox-elevated: #171D30;
+  --velox-hover: #1E253D;
+  --velox-active: #24304A;
+  --velox-ink: #E8EEF8;
+  --velox-ink-secondary: #A6B4D0;
+  --velox-ink-muted: #8292AE;
+  --velox-ink-soft: #8D9CB8;
+  --velox-ink-faint: #7888A1;
+  --velox-accent: #2DD4BF;
+  --velox-accent-soft: #7EECE0;
+}
+
+/* Custom Theme: Obsidian Gold (velvet obsidian graphite & burnished champagne gold) */
+[data-agent-theme="obsidian"] {
+  --velox-canvas: #0C0C0F;
+  --velox-surface: #131317;
+  --velox-elevated: #1B1B21;
+  --velox-hover: #23232B;
+  --velox-active: #2B2822;
+  --velox-ink: #F2EEE6;
+  --velox-ink-secondary: #BDB6A8;
+  --velox-ink-muted: #938C7F;
+  --velox-ink-soft: #9F988B;
+  --velox-ink-faint: #847E73;
+  --velox-accent: #E2B366;
+  --velox-accent-soft: #F3D498;
+}
+
+/* Custom Theme: Alabaster Night (minimalist studio charcoal & ultramarine ink) */
+[data-agent-theme="alabaster"] {
+  --velox-canvas: #101216;
+  --velox-surface: #171A20;
+  --velox-elevated: #20242C;
+  --velox-hover: #282D38;
+  --velox-active: #24304A;
+  --velox-ink: #EDEFF3;
+  --velox-ink-secondary: #ADB4C2;
+  --velox-ink-muted: #868E9E;
+  --velox-ink-soft: #929AA9;
+  --velox-ink-faint: #7E8796;
+  --velox-accent: #6894F8;
+  --velox-accent-soft: #A5C2FF;
+}
+
 /* Claude sessions: warm espresso chrome. Redefined on the app root, so it only affects its subtree. */
 [data-agent-theme="claude"] {
   --velox-canvas: #17120F;
@@ -306,6 +376,104 @@
   --velox-crew-oc-light: #6E6863;
   --velox-crew-oc-dark: #B5B0AA;
   --velox-crew-oc-eye: #FAFAF9;
+}
+
+/* Light: Velox Slate (explicit block so nested previews never inherit another light theme) */
+[data-color-mode="light"][data-agent-theme="default"] {
+  --velox-canvas: #E3EAF4;
+  --velox-surface: #D1DDEC;
+  --velox-modal-bg: #EFF3F9;
+  --velox-elevated: #C3D2E5;
+  --velox-hover: #B8C9E0;
+  --velox-active: #B2C8E8;
+  --velox-border-subtle: rgba(15, 23, 42, 0.105);
+  --velox-border: rgba(15, 23, 42, 0.165);
+  --velox-border-strong: rgba(15, 23, 42, 0.245);
+  --velox-ink: #151D30;
+  --velox-ink-secondary: #323E59;
+  --velox-ink-muted: #4C5974;
+  --velox-ink-soft: #43506B;
+  --velox-ink-faint: #556075;
+  --velox-accent: #245ED8;
+  --velox-accent-soft: #1847B5;
+}
+
+/* Light: Aurora Mist (daylight watercolor sky & deep aurora teal chrome) */
+[data-color-mode="light"][data-agent-theme="aurora"] {
+  --velox-canvas: #E1E8F4;
+  --velox-surface: #CFD9EC;
+  --velox-modal-bg: #EEF3FA;
+  --velox-elevated: #C0CDE4;
+  --velox-hover: #B4C3DE;
+  --velox-active: #B2CBE0;
+  --velox-border-subtle: rgba(18, 42, 68, 0.115);
+  --velox-border: rgba(18, 42, 68, 0.175);
+  --velox-border-strong: rgba(18, 42, 68, 0.255);
+  --velox-ink: #141B2E;
+  --velox-ink-secondary: #303D5C;
+  --velox-ink-muted: #465472;
+  --velox-ink-soft: #3F4D6B;
+  --velox-ink-faint: #4E5B74;
+  --velox-accent: #0B7A75;
+  --velox-accent-soft: #065754;
+  --velox-danger-text: #A51531;
+  --velox-success-text: #046045;
+  --velox-warning-text: #8A3D05;
+  --velox-info-text: #035888;
+  --velox-peer-text: #8A3D05;
+  --velox-profile-work: #085A54;
+}
+
+/* Light: Obsidian Sand (warm limestone paper & burnished antique bronze chrome) */
+[data-color-mode="light"][data-agent-theme="obsidian"] {
+  --velox-canvas: #EAE4D7;
+  --velox-surface: #DCD4C3;
+  --velox-modal-bg: #F3EFE6;
+  --velox-elevated: #CFC5B1;
+  --velox-hover: #C4B8A1;
+  --velox-active: #D4C29E;
+  --velox-border-subtle: rgba(52, 42, 24, 0.12);
+  --velox-border: rgba(52, 42, 24, 0.185);
+  --velox-border-strong: rgba(52, 42, 24, 0.27);
+  --velox-ink: #1F1B14;
+  --velox-ink-secondary: #433B2E;
+  --velox-ink-muted: #534A3B;
+  --velox-ink-soft: #4F4638;
+  --velox-ink-faint: #5B5243;
+  --velox-accent: #8C5E14;
+  --velox-accent-soft: #6B450B;
+  --velox-danger-text: #A0142F;
+  --velox-success-text: #045C42;
+  --velox-warning-text: #843B05;
+  --velox-info-text: #035481;
+  --velox-peer-text: #843B05;
+  --velox-profile-work: #085A54;
+}
+
+/* Light: Alabaster Studio (crisp gallery stone paper & editorial ultramarine ink) */
+[data-color-mode="light"][data-agent-theme="alabaster"] {
+  --velox-canvas: #EAE7E1;
+  --velox-surface: #DDD9D0;
+  --velox-modal-bg: #F4F2EE;
+  --velox-elevated: #D0CBC0;
+  --velox-hover: #C5BFB3;
+  --velox-active: #BFC9E2;
+  --velox-border-subtle: rgba(24, 28, 36, 0.115);
+  --velox-border: rgba(24, 28, 36, 0.18);
+  --velox-border-strong: rgba(24, 28, 36, 0.265);
+  --velox-ink: #181B22;
+  --velox-ink-secondary: #393E4A;
+  --velox-ink-muted: #4D5361;
+  --velox-ink-soft: #474D5B;
+  --velox-ink-faint: #555B68;
+  --velox-accent: #1E4EC8;
+  --velox-accent-soft: #173DA0;
+  --velox-danger-text: #A21430;
+  --velox-success-text: #045E44;
+  --velox-warning-text: #873C05;
+  --velox-info-text: #035685;
+  --velox-peer-text: #873C05;
+  --velox-profile-work: #095C56;
 }
 
 /* Light: Claude Porcelain (warm toasted parchment & sandstone chrome) */

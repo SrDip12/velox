@@ -151,6 +151,8 @@ export function checkContrast(vars: ThemeVars, checks: ContrastCheck[]): Contras
 export const THEME_IDS = [
   "default",
   "aurora",
+  "obsidian",
+  "alabaster",
   "tokyo-night",
   "catppuccin",
   "synthwave",
@@ -163,6 +165,53 @@ export const THEME_IDS = [
   "codex",
   "opencode",
 ] as const;
+
+/** Core CSS tokens every theme block must explicitly declare so nothing inherits stale colours. */
+export const REQUIRED_THEME_TOKENS = [
+  "--velox-canvas",
+  "--velox-surface",
+  "--velox-elevated",
+  "--velox-hover",
+  "--velox-active",
+  "--velox-ink",
+  "--velox-ink-secondary",
+  "--velox-ink-muted",
+  "--velox-ink-soft",
+  "--velox-ink-faint",
+  "--velox-accent",
+  "--velox-accent-soft",
+] as const;
+
+export const REQUIRED_LIGHT_EXTRA_TOKENS = [
+  "--velox-modal-bg",
+  "--velox-border-subtle",
+  "--velox-border",
+  "--velox-border-strong",
+] as const;
+
+/** Checks which required tokens are missing from a specific theme's own CSS rule block. */
+export function missingExplicitThemeTokens(
+  rules: Rule[],
+  theme: string,
+  mode: "dark" | "light",
+): string[] {
+  const required: readonly string[] =
+    mode === "light"
+      ? [...REQUIRED_THEME_TOKENS, ...REQUIRED_LIGHT_EXTRA_TOKENS]
+      : REQUIRED_THEME_TOKENS;
+  const declared = new Set<string>();
+  for (const r of rules) {
+    const matchesTheme = r.attrs["data-agent-theme"] === theme;
+    const matchesMode =
+      mode === "light"
+        ? r.attrs["data-color-mode"] === "light"
+        : r.attrs["data-color-mode"] === undefined;
+    if (matchesTheme && matchesMode) {
+      for (const prop of Object.keys(r.decls)) declared.add(prop);
+    }
+  }
+  return required.filter((prop) => !declared.has(prop));
+}
 
 const TEXT_BGS = ["--velox-canvas", "--velox-surface", "--velox-elevated", "--velox-modal-bg"];
 const PANEL_BGS = ["--velox-surface", "--velox-elevated", "--velox-modal-bg"];
