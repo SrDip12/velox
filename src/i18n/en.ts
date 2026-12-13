@@ -1149,6 +1149,7 @@ export const en = {
   // (end of lane S)
 
   // == Lane T keys (aesthetics + themes) go below ==
+  "sidebar.row.profileMark": "Profile: {profile}",
   // (end of lane T)
 
   // == Lane U keys (session graph pro) go below ==
