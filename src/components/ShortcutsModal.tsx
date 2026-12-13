@@ -1,7 +1,6 @@
-import { useEffect } from "react";
-import { Keyboard, X } from "lucide-react";
+import { Keyboard } from "lucide-react";
 import { useT, type MessageKey } from "../i18n";
-import { useBackdropClose } from "../lib/useBackdropClose";
+import { ModalShell } from "./ui";
 
 export interface ShortcutsModalProps {
   open: boolean;
@@ -103,56 +102,16 @@ export function ShortcutsContent() {
 
 export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
   const t = useT();
-  const backdropClose = useBackdropClose(onClose);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--velox-backdrop)] backdrop-blur-[5px] p-4 animate-velox-fade-in"
-      {...backdropClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="velox-shortcuts-title"
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      title={t("shortcuts.title")}
+      icon={<Keyboard />}
+      width="md"
+      titleId="velox-shortcuts-title"
     >
-      <div className="w-full max-w-[500px] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] rounded-xl shadow-[var(--velox-shadow-modal)] overflow-hidden animate-velox-pop-in">
-        <div className="px-5 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-[var(--velox-accent-soft)]" />
-            <h2
-              id="velox-shortcuts-title"
-              className="text-[14.5px] font-medium text-[var(--velox-ink)]"
-            >
-              {t("shortcuts.title")}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("shortcuts.close")}
-            className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-5 max-h-[75vh] overflow-y-auto">
-          <ShortcutsContent />
-        </div>
-      </div>
-    </div>
+      <ShortcutsContent />
+    </ModalShell>
   );
 }
