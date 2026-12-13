@@ -123,6 +123,35 @@ pub struct ConnectorRuntime {
     pub memory_mb: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used_at: Option<String>,
+    // == Round 5 (lane Q), from `connectors::runtime` ==
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_at: Option<String>,
+    #[serde(default)]
+    pub call_count: u64,
+    #[serde(default)]
+    pub error_count: u64,
+    /// Secrets already redacted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_latency_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub health: Option<String>,
+}
+
+impl ConnectorRuntime {
+    /// Adds the call counters and health of the backend's stats.
+    pub fn with_stats(mut self, stats: &crate::connectors::runtime::StatsSnapshot) -> Self {
+        self.started_at = stats.started_at.clone();
+        self.call_count = stats.call_count;
+        self.error_count = stats.error_count;
+        self.last_error = stats.last_error.clone();
+        self.last_latency_ms = stats.last_latency_ms;
+        self.health = serde_json::to_value(stats.health)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_string));
+        self
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

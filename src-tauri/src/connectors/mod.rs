@@ -6,3 +6,6 @@ pub mod custom;
 pub mod manager;
 pub mod secrets;
 pub mod targets;
+// Round 5 (lane Q): live runtime (counters, health, redacted logs) and the tools playground.
+pub mod runtime;
+pub mod tools;
