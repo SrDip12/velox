@@ -6,17 +6,21 @@ import {
   Check,
   CheckCircle2,
   Crown,
+  GitBranch,
   Moon,
   Play,
+  Sun,
   Terminal,
   Unlink2,
   X,
 } from "lucide-react";
-import { useT, type MessageKey } from "../../i18n";
+import { useT } from "../../i18n";
 import type { AgentActivity } from "../../lib/agentActivity";
 import type { GraphNodeModel } from "../../lib/sessionGraph";
-import type { LeaderSource, SessionGraphMessage, SessionRecord, SessionStatus } from "../../types/ipc";
+import { resolveNodeVisualState } from "../../lib/sessionGraphVisual";
+import type { LeaderSource, SessionGraphMessage, SessionRecord } from "../../types/ipc";
 import { AgentIcon } from "../icons/AgentIcons";
+import { AGENT_RING_COLOR, NODE_STATE_LABEL, StatusRing } from "./ConstellationNode";
 import { formatRelativeTime } from "./relativeTime";
 
 export interface NodeInspectorPanelProps {
@@ -34,23 +38,6 @@ export interface NodeInspectorPanelProps {
   onClose: () => void;
 }
 
-const STATUS_KEYS: Record<SessionStatus, MessageKey> = {
-  running: "graph.status.running",
-  starting: "graph.status.starting",
-  idle: "graph.status.idle",
-  blocked: "graph.status.blocked",
-  sleeping: "graph.status.sleeping",
-  exited: "graph.status.exited",
-};
-
-const AGENT_RING_COLOR: Record<string, string> = {
-  claude: "var(--velox-agent-claude)",
-  agy: "var(--velox-agent-agy)",
-  codex: "var(--velox-agent-codex)",
-  opencode: "var(--velox-agent-opencode)",
-  shell: "var(--velox-agent-shell)",
-};
-
 export const NodeInspectorPanel = memo(function NodeInspectorPanel({
   node,
   allNodes,
@@ -67,12 +54,17 @@ export const NodeInspectorPanel = memo(function NodeInspectorPanel({
 }: NodeInspectorPanelProps) {
   const t = useT();
   const { session } = node;
-  const isSleeping = session.status === "sleeping";
-  const isExited = session.status === "exited";
-  const isAwake = !isSleeping && !isExited;
-  const isWorking = isAwake && activity === "working";
-  const isBlocked = isAwake && (activity === "blocked" || session.status === "blocked");
+  const state = resolveNodeVisualState({
+    status: session.status,
+    exitCode: session.exitCode,
+    activity,
+  });
+  const isSleeping = state === "sleeping";
+  const asleep = state === "sleeping" || state === "exited" || state === "error";
+  const isBlocked = state === "needsYou";
+  const keepAwake = Boolean(session.keepAwake);
   const kind = session.activeAgent ?? session.agentKind;
+  const agentColor = AGENT_RING_COLOR[kind] ?? "var(--velox-accent)";
 
   const sessionById = useMemo(
     () => new Map(sessions.map((s) => [s.id, s])),
@@ -100,19 +92,7 @@ export const NodeInspectorPanel = memo(function NodeInspectorPanel({
     [recentMessages, session.id],
   );
 
-  const statusText = isBlocked
-    ? t("graph.activity.blocked")
-    : isWorking
-      ? t("graph.activity.working")
-      : isAwake && activity === "idle"
-        ? t("graph.activity.idle")
-        : t(STATUS_KEYS[session.status]);
-
-  const ringColor = isBlocked
-    ? "#F59E0B"
-    : isSleeping || isExited
-      ? "var(--velox-border-strong)"
-      : (AGENT_RING_COLOR[kind] ?? "var(--velox-accent)");
+  const statusText = t(NODE_STATE_LABEL[state]);
 
   const handleOpenPickerFromButton = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onOpenLeaderPicker) return;
@@ -129,27 +109,35 @@ export const NodeInspectorPanel = memo(function NodeInspectorPanel({
       <div className="px-4 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-start justify-between gap-2.5">
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
+            <StatusRing state={state} color={agentColor} keepAwake={keepAwake} inset={-4} />
             <div
-              className={`w-12 h-12 rounded-full bg-[var(--velox-card-bg)] flex items-center justify-center ${
-                isSleeping || isExited ? "opacity-60 grayscale-[45%]" : ""
+              className={`w-12 h-12 rounded-full bg-[var(--velox-card-bg)] border border-[var(--velox-border-strong)] flex items-center justify-center ${
+                asleep ? "opacity-60 grayscale-[45%]" : ""
               }`}
               style={{
-                border: `2px solid ${ringColor}`,
-                boxShadow: isAwake
-                  ? `0 0 14px color-mix(in srgb, ${ringColor} 32%, transparent)`
+                boxShadow: !asleep
+                  ? `0 0 14px color-mix(in srgb, ${agentColor} 32%, transparent)`
                   : undefined,
               }}
             >
-              <AgentIcon kind={kind} className="w-6 h-6" active={isAwake} blocked={isBlocked} />
+              <AgentIcon kind={kind} className="w-6 h-6" active={!asleep} blocked={isBlocked} />
             </div>
             {node.isLeader && (
-              <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[var(--velox-elevated)] border border-amber-500/45 flex items-center justify-center shadow-sm">
+              <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-border)] flex items-center justify-center shadow-sm">
                 <Crown className="w-3 h-3 text-[var(--velox-warning-text)]" />
               </span>
             )}
             {isSleeping && (
               <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] flex items-center justify-center">
                 <Moon className="w-2.5 h-2.5 text-[var(--velox-ink-muted)]" />
+              </span>
+            )}
+            {keepAwake && !isSleeping && (
+              <span
+                className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-text)] flex items-center justify-center"
+                title={t("graph.u.keepAwake")}
+              >
+                <Sun className="w-2.5 h-2.5 text-[var(--velox-warning-text)]" />
               </span>
             )}
           </div>
@@ -163,6 +151,25 @@ export const NodeInspectorPanel = memo(function NodeInspectorPanel({
               <span>·</span>
               <span className="shrink-0">{statusText}</span>
             </div>
+            {(keepAwake || session.worktree?.branch) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {keepAwake && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--velox-warning-bg)] border border-[var(--velox-warning-border)] text-[10px] font-medium text-[var(--velox-warning-text)]">
+                    <Sun className="w-2.5 h-2.5 shrink-0" />
+                    <span>{t("graph.u.keepAwake")}</span>
+                  </span>
+                )}
+                {session.worktree?.branch && (
+                  <span
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--velox-pill-bg)] border border-[var(--velox-pill-border)] text-[10px] font-mono text-[var(--velox-ink-secondary)] max-w-[180px] truncate"
+                    title={session.worktree.branch}
+                  >
+                    <GitBranch className="w-2.5 h-2.5 shrink-0" />
+                    <span className="truncate">{session.worktree.branch}</span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

@@ -7,13 +7,17 @@ import {
   computeClippedEdgePath,
   computeEdgeStrokeWidth,
   computeFitViewport,
+  computeNodeEdgePath,
+  getNodeCardGeometry,
   getRelativeTimeParts,
   getWorkspaceColorIndex,
   LEADER_RADIUS,
   matchEdgeForMessage,
+  shapeExitDistance,
   SUBLEADER_RADIUS,
   VASSAL_RADIUS,
   WORKSPACE_PALETTES,
+  type GraphNodeModel,
 } from "../src/lib/sessionGraph.ts";
 
 function makeSession(id: string, title = id, overrides: Partial<SessionRecord> = {}): SessionRecord {
@@ -45,6 +49,32 @@ function makeSnapshot(partial: Partial<SessionGraphSnapshot> = {}): SessionGraph
     updatedAt: "2026-01-01T01:00:00Z",
     ...partial,
   };
+}
+
+function assertNoCardOverlaps(nodes: readonly GraphNodeModel[], minMargin = 4) {
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i];
+      const b = nodes[j];
+      const aMinX = a.position.x - a.card.width / 2;
+      const aMaxX = a.position.x + a.card.width / 2;
+      const aMinY = a.position.y + a.card.top;
+      const aMaxY = a.position.y + a.card.bottom;
+      const bMinX = b.position.x - b.card.width / 2;
+      const bMaxX = b.position.x + b.card.width / 2;
+      const bMinY = b.position.y + b.card.top;
+      const bMaxY = b.position.y + b.card.bottom;
+      const collides =
+        aMinX < bMaxX + minMargin &&
+        bMinX < aMaxX + minMargin &&
+        aMinY < bMaxY + minMargin &&
+        bMinY < aMaxY + minMargin;
+      assert.ok(
+        !collides,
+        `Card footprints "${a.id}" and "${b.id}" overlap or crowd`,
+      );
+    }
+  }
 }
 
 function assertNoCircleOverlaps(
@@ -156,23 +186,28 @@ test("buildSessionGraph assigns celestial radii, roles, and concentric orbit rin
   assert.ok(primaryOrbit && !primaryOrbit.isSubOrbit);
   assert.ok(subOrbit && subOrbit.isSubOrbit);
 
-  // Direct children sit exactly on the primary orbit radius (within rounding).
+  // Direct children sit on the primary elliptical orbit (within rounding).
   const rootPos = byId.get("root")!.position;
   for (const cid of ["sub", "vassal"]) {
     const pos = byId.get(cid)!.position;
-    const dist = Math.hypot(pos.x - rootPos.x, pos.y - rootPos.y);
-    assert.ok(Math.abs(dist - primaryOrbit.radius) <= 1.5);
+    const norm =
+      ((pos.x - rootPos.x) / primaryOrbit.rx) ** 2 +
+      ((pos.y - rootPos.y) / primaryOrbit.ry) ** 2;
+    assert.ok(Math.abs(norm - 1) <= 0.03, `Expected "${cid}" on primary ellipse, got norm=${norm}`);
   }
 
-  // Grandchildren fan outward beyond the sub-leader on its mini-orbit.
+  // Grandchildren fan outward beyond the sub-leader on its elliptical mini-orbit.
   const subPos = byId.get("sub")!.position;
   for (const gid of ["leaf1", "leaf2"]) {
     const pos = byId.get(gid)!.position;
-    const dist = Math.hypot(pos.x - subPos.x, pos.y - subPos.y);
-    assert.ok(Math.abs(dist - subOrbit.radius) <= 1.5);
+    const norm =
+      ((pos.x - subPos.x) / subOrbit.rx) ** 2 +
+      ((pos.y - subPos.y) / subOrbit.ry) ** 2;
+    assert.ok(Math.abs(norm - 1) <= 0.03, `Expected "${gid}" on sub-orbit ellipse, got norm=${norm}`);
   }
 
   assertNoCircleOverlaps(graph.nodes);
+  assertNoCardOverlaps(graph.nodes);
 });
 
 test("buildSessionGraph packs multiple constellations and large crowded orbits deterministically without overlaps", () => {
@@ -232,6 +267,7 @@ test("buildSessionGraph packs multiple constellations and large crowded orbits d
   assert.equal(g1.teamCount, 4);
   assert.equal(g1.halos.length, 4);
   assertNoCircleOverlaps(g1.nodes);
+  assertNoCardOverlaps(g1.nodes);
   assertNoHaloOverlaps(g1.halos);
   assert.ok(g1.bounds && g1.bounds.width > 0 && g1.bounds.height > 0);
 });
@@ -388,6 +424,64 @@ test("getRelativeTimeParts buckets elapsed times accurately", () => {
   assert.deepEqual(getRelativeTimeParts("2026-01-01T11:45:00Z", now), { unit: "minutes", value: 15 });
   assert.deepEqual(getRelativeTimeParts("2026-01-01T09:00:00Z", now), { unit: "hours", value: 3 });
   assert.deepEqual(getRelativeTimeParts("2025-12-30T12:00:00Z", now), { unit: "days", value: 2 });
+});
+
+test("computeNodeEdgePath clips cleanly outside card-planet silhouettes", () => {
+  const leaderCard = getNodeCardGeometry("leader");
+  const vassalCard = getNodeCardGeometry("vassal");
+  const src = { x: 0, y: 0, radius: LEADER_RADIUS, card: leaderCard };
+  const tgt = { x: 0, y: 320, radius: VASSAL_RADIUS, card: vassalCard };
+
+  // Downward ray exits through bottom of leader's card, enters top of vassal's orb.
+  assert.equal(shapeExitDistance(src, 0, 1), leaderCard.bottom);
+  assert.equal(shapeExitDistance(tgt, 0, -1), VASSAL_RADIUS);
+
+  const straight = computeNodeEdgePath(src, tgt, false);
+  assert.equal(straight.startY, leaderCard.bottom + 6);
+  assert.equal(straight.endY, 320 - VASSAL_RADIUS - 9);
+  assert.ok(straight.pathD.startsWith("M "));
+
+  const curved = computeNodeEdgePath(
+    { x: 0, y: 0, radius: VASSAL_RADIUS, card: vassalCard },
+    { x: 400, y: 0, radius: VASSAL_RADIUS, card: vassalCard },
+    true,
+  );
+  assert.ok(curved.pathD.includes(" Q "));
+  assert.ok(curved.startX >= vassalCard.width / 2 + 6);
+  assert.ok(curved.endX <= 400 - vassalCard.width / 2 - 9);
+});
+
+test("buildSessionGraph preserves team order when a team grows or shrinks", () => {
+  const baseSessions = [
+    makeSession("alpha", "Alpha"),
+    makeSession("a1", "A1"),
+    makeSession("beta", "Beta"),
+    makeSession("b1", "B1"),
+    makeSession("b2", "B2"),
+    makeSession("b3", "B3"),
+  ];
+  const snapSmall = makeSnapshot({
+    nodes: [
+      { sessionId: "a1", leaderId: "alpha", leaderSource: "explicit", independent: false },
+      { sessionId: "b1", leaderId: "beta", leaderSource: "explicit", independent: false },
+    ],
+  });
+  const snapGrown = makeSnapshot({
+    nodes: [
+      { sessionId: "a1", leaderId: "alpha", leaderSource: "explicit", independent: false },
+      { sessionId: "b1", leaderId: "beta", leaderSource: "explicit", independent: false },
+      { sessionId: "b2", leaderId: "beta", leaderSource: "explicit", independent: false },
+      { sessionId: "b3", leaderId: "beta", leaderSource: "explicit", independent: false },
+    ],
+  });
+  const g1 = buildSessionGraph(baseSessions, snapSmall);
+  const g2 = buildSessionGraph(baseSessions, snapGrown);
+  const alphaX1 = g1.nodes.find((n) => n.id === "alpha")!.position.x;
+  const betaX1 = g1.nodes.find((n) => n.id === "beta")!.position.x;
+  const alphaX2 = g2.nodes.find((n) => n.id === "alpha")!.position.x;
+  const betaX2 = g2.nodes.find((n) => n.id === "beta")!.position.x;
+  assert.ok(alphaX1 < betaX1);
+  assert.ok(alphaX2 < betaX2, "Alpha must stay to the left of Beta even when Beta grows larger");
 });
 
 test("Ctrl+Shift+G is treated as a Velox global shortcut while plain Ctrl+G stays with the terminal", () => {

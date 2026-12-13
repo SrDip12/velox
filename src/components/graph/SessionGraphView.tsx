@@ -4,6 +4,7 @@ import { useSessionGraph } from "../../hooks/useSessionGraph";
 import { useT } from "../../i18n";
 import type { AgentActivity } from "../../lib/agentActivity";
 import { buildSessionGraph } from "../../lib/sessionGraph";
+import { countUnreadByNode } from "../../lib/sessionGraphVisual";
 import type { ColorMode } from "../../themes/types";
 import type { LeaderSource, SessionRecord, WorkspaceConfig } from "../../types/ipc";
 import {
@@ -13,6 +14,20 @@ import {
 import { GraphToolbar } from "./GraphToolbar";
 import { NodeInspectorPanel } from "./NodeInspectorPanel";
 import { UnaffiliatedDock } from "./UnaffiliatedDock";
+import { useSeenMessages } from "./useSeenMessages";
+
+const MINIMAP_STORAGE_KEY = "velox.graph.minimap.v1";
+
+function loadMinimapVisible(): boolean {
+  try {
+    const raw = window.localStorage.getItem(MINIMAP_STORAGE_KEY);
+    if (raw === "0" || raw === "false") return false;
+    if (raw === "1" || raw === "true") return true;
+  } catch {
+    // Ignore storage errors; default to visible.
+  }
+  return true;
+}
 
 export interface SessionGraphViewProps {
   sessions: SessionRecord[];
@@ -46,6 +61,21 @@ export function SessionGraphView({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dockVisible, setDockVisible] = useState(true);
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [minimapVisible, setMinimapVisible] = useState<boolean>(loadMinimapVisible);
+
+  const { since, seenAt, markSeen } = useSeenMessages();
+
+  const toggleMinimap = useCallback(() => {
+    setMinimapVisible((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(MINIMAP_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  }, []);
 
   const handleActionError = useCallback(
     (msg: string) => onToast(msg, 4200),
@@ -71,6 +101,30 @@ export function SessionGraphView({
   const titleById = useMemo(
     () => new Map(sessions.map((s) => [s.id, s.title])),
     [sessions],
+  );
+
+  const recentMessages = useMemo(() => snapshot?.recent ?? [], [snapshot?.recent]);
+
+  const unreadByNode = useMemo(
+    () => countUnreadByNode(recentMessages, seenAt, since),
+    [recentMessages, seenAt, since],
+  );
+
+  // Mark the active or selected session as seen so its unread badge clears right away.
+  useEffect(() => {
+    if (activeSessionId) markSeen(activeSessionId);
+  }, [activeSessionId, markSeen]);
+
+  useEffect(() => {
+    if (selectedId) markSeen(selectedId);
+  }, [selectedId, markSeen]);
+
+  const handleOpenSession = useCallback(
+    (sessionId: string) => {
+      markSeen(sessionId);
+      onOpenSession(sessionId);
+    },
+    [markSeen, onOpenSession],
   );
 
   // Clear selection if the selected session disappears.
@@ -157,9 +211,12 @@ export function SessionGraphView({
         teamCount={graph.teamCount}
         unaffiliatedCount={graph.unaffiliatedCount}
         totalMessages={graph.totalMessages}
+        hasTeams={graph.hasTeams}
+        minimapVisible={minimapVisible}
         dockVisible={dockVisible}
         hasHistory={hasHistory}
         onFitView={handleFitView}
+        onToggleMinimap={toggleMinimap}
         onToggleDock={() => setDockVisible((v) => !v)}
         onClearHistory={handleClearHistory}
         onClose={onClose}
@@ -177,6 +234,8 @@ export function SessionGraphView({
               <ConstellationCanvas
                 ref={canvasRef}
                 graph={graph}
+                recentMessages={recentMessages}
+                unreadByNode={unreadByNode}
                 activeSessionId={activeSessionId}
                 selectedId={selectedId}
                 activity={activity}
@@ -185,8 +244,9 @@ export function SessionGraphView({
                 failedNodes={failedNodes}
                 colorMode={colorMode}
                 dockInset={dockInset}
+                minimapVisible={minimapVisible}
                 onSelectNode={setSelectedId}
-                onOpenSession={onOpenSession}
+                onOpenSession={handleOpenSession}
                 onOpenLeaderPicker={onOpenLeaderPicker}
               />
 
@@ -201,7 +261,7 @@ export function SessionGraphView({
                   collapsed={dockCollapsed}
                   onToggleCollapse={() => setDockCollapsed((v) => !v)}
                   onSelectSession={setSelectedId}
-                  onOpenSession={onOpenSession}
+                  onOpenSession={handleOpenSession}
                   onOpenLeaderPicker={onOpenLeaderPicker}
                 />
               )}

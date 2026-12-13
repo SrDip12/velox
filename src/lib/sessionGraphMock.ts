@@ -36,11 +36,20 @@ function minutesAgo(min: number): string {
 
 export function createMockSessionGraph(getSessions: () => MockSessionRef[]) {
   // Pinned choices: sessionId -> leaderId (null = pinned "no leader").
-  const explicit = new Map<string, string | null>([["demo-agy", "demo-claude"]]);
+  const explicit = new Map<string, string | null>([
+    ["demo-agy", "demo-claude"],
+    // Extra stress-mode teams (filtered out automatically unless `?stress=1` is active).
+    ["stress-1", "stress-0"],
+    ["stress-2", "stress-0"],
+    ["stress-3", "stress-0"],
+    ["stress-5", "stress-4"],
+    ["stress-6", "stress-4"],
+  ]);
   // What the backend would infer from traffic in this demo.
   const inferred: Record<string, string> = {
     "demo-codex": "demo-claude",
     "demo-opencode": "demo-agy",
+    "stress-7": "stress-4",
   };
 
   let links: SessionGraphLink[] = [
@@ -50,17 +59,39 @@ export function createMockSessionGraph(getSessions: () => MockSessionRef[]) {
     link("demo-codex", "demo-claude", 2, 0, 75, 15, "Clippy limpio, sin warnings nuevos"),
     link("demo-agy", "demo-opencode", 5, 0, 60, 2, "Ajusta los tokens del badge de líder"),
     link("demo-opencode", "demo-agy", 3, 0, 58, 3, "Tokens listos, mira el screenshot"),
+    link("stress-0", "stress-1", 8, 0, 40, 1, "Resume el capítulo 3 y valida referencias APA"),
+    link("stress-1", "stress-0", 5, 0, 38, 2, "Resumen listo, faltan 2 citas de 2025"),
+    link("stress-0", "stress-2", 4, 1, 35, 3, "Corrige las citas APA en sección 3.2"),
+    link("stress-4", "stress-5", 7, 0, 50, 2, "Expone endpoint de pagos con idempotency-key"),
+    link("stress-5", "stress-4", 6, 0, 48, 3, "Listo en staging, tests e2e pasando"),
+    link("stress-4", "stress-6", 2, 0, 25, 5, "Corre suite e2e del formulario de patentes"),
   ];
-  let recent: SessionGraphMessage[] = links
-    .map((l, i) => ({
+  let recent: SessionGraphMessage[] = [
+    ...links.map((l, i) => ({
       id: `mock-recent-${i}`,
       fromSessionId: l.fromSessionId,
       toSessionId: l.toSessionId,
       status: l.failed > 0 && i % 2 === 0 ? ("failed" as const) : ("delivered" as const),
       preview: l.lastPreview,
       at: l.lastAt,
-    }))
-    .sort((a, b) => b.at.localeCompare(a.at));
+    })),
+    {
+      id: "mock-recent-extra-1",
+      fromSessionId: "demo-claude",
+      toSessionId: "demo-agy",
+      status: "delivered" as const,
+      preview: "Confirma que los anillos de estado y keepAwake se ven bien en modo claro",
+      at: minutesAgo(9),
+    },
+    {
+      id: "mock-recent-extra-2",
+      fromSessionId: "demo-agy",
+      toSessionId: "demo-claude",
+      status: "delivered" as const,
+      preview: "Verificado en oscuro y claro, cero warnings en tsc",
+      at: minutesAgo(14),
+    },
+  ].sort((a, b) => b.at.localeCompare(a.at));
 
   const graphListeners = new Set<(s: SessionGraphSnapshot) => void>();
   const messageListeners = new Set<(e: LocalMessageEvent) => void>();

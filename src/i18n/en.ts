@@ -1152,6 +1152,28 @@ export const en = {
   // (end of lane T)
 
   // == Lane U keys (session graph pro) go below ==
+  "graph.u.state.working": "Working",
+  "graph.u.state.waiting": "Waiting",
+  "graph.u.state.needsYou": "Needs you",
+  "graph.u.state.starting": "Starting",
+  "graph.u.state.sleeping": "Sleeping",
+  "graph.u.state.exited": "Exited",
+  "graph.u.state.error": "Error",
+  "graph.u.queued": "Queued…",
+  "graph.u.keepAwake": "Always awake",
+  "graph.u.keepAwakeShort": "Awake",
+  "graph.u.lastMessageTo": "To {name}: {preview}",
+  "graph.u.lastMessageFrom": "From {name}: {preview}",
+  "graph.u.noTask": "No active task",
+  "graph.u.unreadOne": "1 unread message",
+  "graph.u.unreadMany": "{count} unread messages",
+  "graph.u.minimap.show": "Show minimap",
+  "graph.u.minimap.hide": "Hide minimap",
+  "graph.u.minimap.aria": "Constellation minimap",
+  "graph.u.edge.recentTitle": "Latest messages",
+  "graph.u.edge.recentCountOne": "1 recent",
+  "graph.u.edge.recentCountMany": "{count} recent",
+  "graph.u.zoomReset": "Reset zoom (100%)",
   // (end of lane U)
 
   // == Lane V keys (phase 2) go below ==

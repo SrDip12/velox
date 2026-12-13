@@ -1150,6 +1150,28 @@ export const es: Record<MessageKey, string> = {
   // (end of lane T)
 
   // == Lane U keys (session graph pro) go below ==
+  "graph.u.state.working": "Trabajando",
+  "graph.u.state.waiting": "Esperando",
+  "graph.u.state.needsYou": "Te necesita",
+  "graph.u.state.starting": "Iniciando",
+  "graph.u.state.sleeping": "Durmiendo",
+  "graph.u.state.exited": "Finalizada",
+  "graph.u.state.error": "Error",
+  "graph.u.queued": "En cola…",
+  "graph.u.keepAwake": "Siempre despierta",
+  "graph.u.keepAwakeShort": "Fija",
+  "graph.u.lastMessageTo": "A {name}: {preview}",
+  "graph.u.lastMessageFrom": "De {name}: {preview}",
+  "graph.u.noTask": "Sin tarea activa",
+  "graph.u.unreadOne": "1 mensaje sin leer",
+  "graph.u.unreadMany": "{count} mensajes sin leer",
+  "graph.u.minimap.show": "Mostrar minimapa",
+  "graph.u.minimap.hide": "Ocultar minimapa",
+  "graph.u.minimap.aria": "Minimapa de la constelación",
+  "graph.u.edge.recentTitle": "Últimos mensajes",
+  "graph.u.edge.recentCountOne": "1 reciente",
+  "graph.u.edge.recentCountMany": "{count} recientes",
+  "graph.u.zoomReset": "Restablecer zoom (100%)",
   // (end of lane U)
 
   // == Lane V keys (phase 2) go below ==
