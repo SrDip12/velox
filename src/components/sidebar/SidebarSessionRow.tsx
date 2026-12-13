@@ -23,6 +23,7 @@ import { WorktreeBranchChip } from "../changes/WorktreeBranchChip";
 // == Lane T ==
 import { Badge } from "../ui";
 import { OverflowMark, ProfileMark } from "./RowMarks";
+import { KeepAwakeButton, KeepAwakeIndicator } from "./KeepAwakeButton"; // == Lane S ==
 
 const WORKING_ACCENT: Record<AgentKind, string> = {
   claude: "var(--velox-agent-claude)",
@@ -449,8 +450,9 @@ export const SessionRow = memo(function SessionRow({
 
       {/* == Lane T: persistent indicator slot (fixed 20px column, only when something is on).
           Lane S: the KeepAwakeButton's "pinned awake" indicator goes here too. == */}
-      {teamEnabled && session.shared && (
+      {((teamEnabled && session.shared) || session.keepAwake) && (
         <div className="shrink-0 w-5 flex flex-col items-center justify-center gap-0.5 group-hover:hidden group-focus-within:hidden">
+          <KeepAwakeIndicator session={session} /> {/* == Lane S == */}
           {teamEnabled && session.shared && (
             <span
               title={t("sidebar.share.stop")}
@@ -494,6 +496,7 @@ export const SessionRow = memo(function SessionRow({
 
         {/* == Lane T: hover actions are an overlay (no layout cost); Lane S's
             KeepAwakeButton fits here as one more 24px button, before sleep/wake. == */}
+        <KeepAwakeButton session={session} />
         {isSleeping || session.status === "exited" ? (
           <button
             type="button"

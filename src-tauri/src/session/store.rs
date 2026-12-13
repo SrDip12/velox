@@ -105,9 +105,10 @@ fn archive_corrupt_file(path: &Path) -> Option<PathBuf> {
     }
 }
 
-/// Ids of the sessions that were awake (not sleeping or exited) when `sessions.json` was last
-/// written: Velox saves the live statuses on exit, before killing the PTYs, so reopening can wake
-/// the same sessions again. Read before [`load_sessions`] normalizes everything to Sleeping.
+/// Ids of the sessions to wake once Velox is up: the ones that were awake (not sleeping or exited)
+/// when `sessions.json` was last written, plus every session pinned as always awake. Velox saves
+/// the live statuses on exit, before killing the PTYs, so reopening can wake the same sessions
+/// again. Read before [`load_sessions`] normalizes everything to Sleeping.
 pub fn awake_session_ids() -> Vec<String> {
     awake_session_ids_from(&sessions_file_path())
 }
@@ -122,7 +123,8 @@ pub fn awake_session_ids_from(path: &Path) -> Vec<String> {
     };
     sessions
         .into_iter()
-        .filter(|s| !matches!(s.status, SessionStatus::Sleeping | SessionStatus::Exited))
+        // == Lane S == keep-awake sessions come back awake even if they were asleep at close.
+        .filter(|s| s.keep_awake || !matches!(s.status, SessionStatus::Sleeping | SessionStatus::Exited))
         .map(|s| s.id)
         .collect()
 }
@@ -357,8 +359,51 @@ mod tests {
             last_active_at: "2026-11-24T00:00:00Z".to_string(),
             exit_code: Some(0),
             shared: false,
+            keep_awake: false,
             worktree: None,
         }
+    }
+
+    // == Lane S ==
+    #[test]
+    fn keep_awake_sessions_are_woken_on_startup_even_if_asleep_at_close() {
+        let dir = std::env::temp_dir().join(format!("velox-store-keep-awake-{}", uuid::Uuid::new_v4()));
+        let file = dir.join("sessions.json");
+        let with = |id: &str, status, keep_awake| SessionRecord {
+            status,
+            keep_awake,
+            ..sample_session(id, AgentKind::Claude, None)
+        };
+        let sessions = vec![
+            with("awake", SessionStatus::Running, false),
+            with("asleep", SessionStatus::Sleeping, false),
+            with("pinned-asleep", SessionStatus::Sleeping, true),
+            with("pinned-exited", SessionStatus::Exited, true),
+            with("pinned-awake", SessionStatus::Idle, true),
+        ];
+        save_sessions_to(&file, &sessions).expect("save should succeed");
+        let to_wake = awake_session_ids_from(&file);
+        let loaded = load_sessions_from(&file).expect("load should succeed");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert_eq!(to_wake, ["awake", "pinned-asleep", "pinned-exited", "pinned-awake"]);
+        // The flag survives the round trip through sessions.json.
+        let pinned: Vec<&str> = loaded
+            .iter()
+            .filter(|s| s.keep_awake)
+            .map(|s| s.id.as_str())
+            .collect();
+        assert_eq!(pinned, ["pinned-asleep", "pinned-exited", "pinned-awake"]);
+    }
+
+    #[test]
+    fn sessions_saved_before_keep_awake_existed_default_to_false() {
+        let raw = r#"[{"id":"old","title":"old","agentKind":"claude","presetId":"claude",
+            "profile":null,"cwd":".","status":"running","agentSessionId":null,"pid":null,
+            "memoryMb":0.0,"createdAt":"2026-11-24T00:00:00Z",
+            "lastActiveAt":"2026-11-24T00:00:00Z","exitCode":null}]"#;
+        let parsed: Vec<SessionRecord> = serde_json::from_str(raw).expect("old format parses");
+        assert!(!parsed[0].keep_awake);
     }
 
     #[test]

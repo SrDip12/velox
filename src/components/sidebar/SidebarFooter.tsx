@@ -157,6 +157,7 @@ export const SidebarFooter = memo(function SidebarFooter({
           <button
             type="button"
             onClick={onSleepIdleSessions}
+            title={t("keepAwake.sleepIdle.tooltip")} // == Lane S ==
             className="w-full h-8 px-2.5 rounded-[var(--velox-radius-md)] inline-flex items-center justify-center gap-1.5 text-[length:var(--velox-text-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] active:scale-[0.985] transition-all duration-150 cursor-pointer"
           >
             <Moon className="w-3.5 h-3.5 shrink-0" />
@@ -182,6 +183,7 @@ export const SidebarFooter = memo(function SidebarFooter({
               <IconButton
                 size="md"
                 label={t("sidebar.sleepIdle")}
+                title={t("keepAwake.sleepIdle.tooltip")} // == Lane S ==
                 onClick={onSleepIdleSessions}
               >
                 <Moon className="w-3.5 h-3.5" />
