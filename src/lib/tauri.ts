@@ -2,6 +2,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { decodePtyFrame, type PtyChunk } from "./ptyFrame.ts";
 import { createMockSessionGraph } from "./sessionGraphMock.ts";
+// == Lane T == (dev-only `?stress=1` mock data)
+import {
+  isStressMode,
+  stressSessions,
+  stressSpawnRequests,
+  STRESS_WORKSPACES,
+} from "./devStressMock.ts";
 // == Lane K ==
 import { connectorsTauriApi, createConnectorsMock } from "./connectorsApi.ts";
 import type {
@@ -311,6 +318,13 @@ function createDevMockApi() {
       shared: false,
     },
   ];
+
+  // == Lane T ==
+  const stress = isStressMode();
+  if (stress) {
+    sessions = stressSessions(sessions, now);
+    config = { ...config, workspaces: STRESS_WORKSPACES };
+  }
 
   const sessionGraph = createMockSessionGraph(() => sessions);
 
@@ -965,7 +979,8 @@ function createDevMockApi() {
       url: "https://github.com/velox/demo/pull/42",
       stdout: "https://github.com/velox/demo/pull/42",
     }),
-    listSpawnRequests: async (): Promise<SpawnRequestTicket[]> => [],
+    listSpawnRequests: async (): Promise<SpawnRequestTicket[]> =>
+      stress ? stressSpawnRequests(now) : [], // == Lane T ==
     respondSpawnRequest: async (
       requestId: string,
       accept: boolean,
