@@ -46,8 +46,8 @@ const TONE: Record<BadgeTone, { fg: string; bg: string; border: string }> = {
 };
 
 const SIZE: Record<BadgeSize, string> = {
-  xs: "h-[16px] px-1.5 gap-1 text-[10px]",
-  sm: "h-[20px] px-2 gap-1 text-[length:var(--velox-text-xs)]",
+  xs: "min-h-[16px] px-1.5 py-[1px] gap-1 text-[10px]",
+  sm: "min-h-[20px] px-2 py-[2px] gap-1 text-[length:var(--velox-text-xs)]",
 };
 
 /** Small status / meta pill. One height, radius and padding everywhere. */
@@ -67,7 +67,7 @@ export function Badge({
   return (
     <span
       title={title}
-      className={`inline-flex shrink-0 min-w-0 items-center rounded-[var(--velox-radius-sm)] border font-medium leading-none whitespace-nowrap ${SIZE[size]} ${
+      className={`inline-flex shrink-0 min-w-0 items-center rounded-[var(--velox-radius-sm)] border font-medium leading-[1.2] whitespace-nowrap ${SIZE[size]} ${
         mono ? "font-mono" : ""
       } ${className}`}
       style={{

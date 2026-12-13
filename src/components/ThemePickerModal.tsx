@@ -1,10 +1,9 @@
-import { useEffect } from "react";
-import { Check, Moon, Palette, Sparkles, Sun, X } from "lucide-react";
+import { Check, Moon, Palette, Sparkles, Sun } from "lucide-react";
 import { THEME_OPTIONS } from "../themes/registry";
 import { SCENE_INTENSITY_OPTIONS, type SceneIntensity } from "../themes/sceneIntensity";
 import { useT, type MessageKey } from "../i18n";
 import type { ColorMode, ThemeMeta, ThemePreference } from "../themes/types";
-import { useBackdropClose } from "../lib/useBackdropClose";
+import { ModalShell } from "./ui";
 
 export interface ThemePickerModalProps {
   open: boolean;
@@ -137,7 +136,10 @@ function ThemeCard({
           />
         </div>
       </div>
-      <p className="mt-0.5 text-[10.5px] text-[var(--velox-ink-muted)] truncate">
+      <p
+        title={description}
+        className="mt-0.5 text-[11px] leading-snug text-[var(--velox-ink-muted)] line-clamp-2"
+      >
         {description}
       </p>
     </button>
@@ -327,124 +329,82 @@ export function ThemePickerModal({
   onChangeSceneIntensity,
 }: ThemePickerModalProps) {
   const t = useT();
-  const backdropClose = useBackdropClose(onClose);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, onClose]);
-
-  if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--velox-backdrop)] backdrop-blur-[5px] p-4 animate-velox-fade-in"
-      {...backdropClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="velox-themes-title"
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      title={t("themes.title")}
+      subtitle={t("themes.subtitle")}
+      subtitleTitle={t("themes.subtitle")}
+      icon={<Palette />}
+      width="lg"
+      titleId="velox-themes-title"
+      className="velox-chrome-transition"
+      headerActions={
+        <>
+          {/* Dark / Light mode segmented switch */}
+          <div
+            role="group"
+            aria-label={t("themes.colorMode")}
+            className={`h-7 p-0.5 rounded-[var(--velox-radius-md)] border border-[var(--velox-border)] inline-flex items-center ${
+              colorMode === "light" ? "bg-[var(--velox-surface)]" : "bg-[var(--velox-canvas)]"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onChangeColorMode("dark")}
+              aria-pressed={colorMode === "dark"}
+              className={`h-full px-2 rounded-[var(--velox-radius-sm)] text-[length:var(--velox-text-xs)] font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
+                colorMode === "dark"
+                  ? "bg-[var(--velox-active)] text-[var(--velox-ink)] shadow-xs"
+                  : "text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
+              }`}
+            >
+              <Moon className="w-3 h-3" />
+              <span>{t("themes.dark")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeColorMode("light")}
+              aria-pressed={colorMode === "light"}
+              className={`h-full px-2 rounded-[var(--velox-radius-sm)] text-[length:var(--velox-text-xs)] font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
+                colorMode === "light"
+                  ? "bg-white text-[var(--velox-ink)] shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+                  : "text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
+              }`}
+            >
+              <Sun className="w-3 h-3" />
+              <span>{t("themes.light")}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleAnimated}
+            aria-pressed={animatedBackgrounds}
+            className={`h-7 px-2.5 rounded-[var(--velox-radius-md)] border text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              animatedBackgrounds
+                ? "velox-accent-btn bg-[var(--velox-accent)]/15 border-[var(--velox-accent)]/35 text-[var(--velox-accent-text,var(--velox-accent-soft))]"
+                : "bg-[var(--velox-canvas)] border-[var(--velox-border)] text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
+            }`}
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>{animatedBackgrounds ? t("themes.animatedOn") : t("themes.animatedOff")}</span>
+          </button>
+        </>
+      }
     >
-      <div className="w-full max-w-[680px] max-h-[86vh] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] rounded-xl shadow-[var(--velox-shadow-modal)] flex flex-col overflow-hidden animate-velox-pop-in velox-chrome-transition">
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[var(--velox-border)] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <Palette className="w-4 h-4 text-[var(--velox-accent-soft)] shrink-0" />
-            <div className="min-w-0">
-              <h2
-                id="velox-themes-title"
-                className="text-[14.5px] font-medium text-[var(--velox-ink)]"
-              >
-                {t("themes.title")}
-              </h2>
-              <p className="text-[11.5px] text-[var(--velox-ink-soft)] truncate">
-                {t("themes.subtitle")}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Dark / Light mode segmented switch */}
-            <div
-              role="group"
-              aria-label={t("themes.colorMode")}
-              className={`h-7 p-0.5 rounded-lg border border-[var(--velox-border)] inline-flex items-center ${
-                colorMode === "light" ? "bg-[var(--velox-surface)]" : "bg-[var(--velox-canvas)]"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onChangeColorMode("dark")}
-                aria-pressed={colorMode === "dark"}
-                className={`h-full px-2 rounded-md text-[11px] font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
-                  colorMode === "dark"
-                    ? "bg-[var(--velox-active)] text-[var(--velox-ink)] shadow-xs"
-                    : "text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
-                }`}
-              >
-                <Moon className="w-3 h-3" />
-                <span>{t("themes.dark")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeColorMode("light")}
-                aria-pressed={colorMode === "light"}
-                className={`h-full px-2 rounded-md text-[11px] font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
-                  colorMode === "light"
-                    ? "bg-white text-[var(--velox-ink)] shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
-                    : "text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
-                }`}
-              >
-                <Sun className="w-3 h-3" />
-                <span>{t("themes.light")}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleAnimated}
-              className={`h-7 px-2.5 rounded-lg border text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                animatedBackgrounds
-                  ? "velox-accent-btn bg-[var(--velox-accent)]/15 border-[var(--velox-accent)]/35 text-[var(--velox-accent-soft)]"
-                  : "bg-[var(--velox-canvas)] border-[var(--velox-border)] text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
-              }`}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>{animatedBackgrounds ? t("themes.animatedOn") : t("themes.animatedOff")}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("themes.close")}
-              className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5">
-          <ThemeGalleryContent
-            selected={selected}
-            colorMode={colorMode}
-            animatedBackgrounds={animatedBackgrounds}
-            onSelectTheme={onSelectTheme}
-            onChangeColorMode={onChangeColorMode}
-            onToggleAnimated={onToggleAnimated}
-            sceneIntensity={sceneIntensity}
-            onChangeSceneIntensity={onChangeSceneIntensity}
-          />
-        </div>
-      </div>
-    </div>
+      <ThemeGalleryContent
+        selected={selected}
+        colorMode={colorMode}
+        animatedBackgrounds={animatedBackgrounds}
+        onSelectTheme={onSelectTheme}
+        onChangeColorMode={onChangeColorMode}
+        onToggleAnimated={onToggleAnimated}
+        sceneIntensity={sceneIntensity}
+        onChangeSceneIntensity={onChangeSceneIntensity}
+      />
+    </ModalShell>
   );
 }

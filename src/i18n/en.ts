@@ -1150,6 +1150,15 @@ export const en = {
 
   // == Lane T keys (aesthetics + themes) go below ==
   "sidebar.row.profileMark": "Profile: {profile}",
+  "shortcuts.item.dragSplitCompact": "Drag a session onto terminals to split",
+  "sidebar.msg.summaryOne": "1 message between sessions",
+  "sidebar.msg.summaryMany": "{count} messages between sessions",
+  "sidebar.msg.summaryQueuedOne": "1 message queued",
+  "sidebar.msg.summaryQueuedMany": "{count} messages ({queued} queued)",
+  "sidebar.msg.summaryFailedMany": "{count} messages ({failed} failed)",
+  "sidebar.msg.toggleAria": "Toggle inter-session messages",
+  "flow.toast.playing": "Flow ▶ {name}",
+  "flow.toast.paused": "Flow paused",
   // (end of lane T)
 
   // == Lane U keys (session graph pro) go below ==

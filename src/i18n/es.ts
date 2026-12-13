@@ -1148,6 +1148,15 @@ export const es: Record<MessageKey, string> = {
 
   // == Lane T keys (aesthetics + themes) go below ==
   "sidebar.row.profileMark": "Perfil: {profile}",
+  "shortcuts.item.dragSplitCompact": "Arrastra una sesión al terminal para dividir",
+  "sidebar.msg.summaryOne": "1 mensaje entre sesiones",
+  "sidebar.msg.summaryMany": "{count} mensajes entre sesiones",
+  "sidebar.msg.summaryQueuedOne": "1 mensaje en cola",
+  "sidebar.msg.summaryQueuedMany": "{count} mensajes ({queued} en cola)",
+  "sidebar.msg.summaryFailedMany": "{count} mensajes ({failed} con error)",
+  "sidebar.msg.toggleAria": "Mostrar u ocultar mensajes entre sesiones",
+  "flow.toast.playing": "Flow ▶ {name}",
+  "flow.toast.paused": "Flow en pausa",
   // (end of lane T)
 
   // == Lane U keys (session graph pro) go below ==

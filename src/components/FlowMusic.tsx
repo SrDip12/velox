@@ -145,7 +145,7 @@ export function FlowPanel({
       ref={ref}
       role="dialog"
       aria-label={t("flow.panel.aria")}
-      className={`fixed right-3 top-11 z-50 w-[360px] max-w-[calc(100vw-1.5rem)] rounded-xl bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] flex flex-col overflow-hidden animate-velox-pop-in ${
+      className={`fixed right-3 top-11 z-[var(--velox-z-popover)] w-[360px] max-w-[calc(100vw-1.5rem)] rounded-[var(--velox-radius-lg)] bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] flex flex-col overflow-hidden animate-velox-pop-in ${
         tab === "spotify" ? "h-[min(620px,80vh)]" : "max-h-[78vh]"
       }`}
     >
@@ -305,14 +305,14 @@ export function FlowPanel({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("common.name")}
-                className="w-full h-7 px-2 rounded-md bg-[var(--velox-canvas)] border border-[var(--velox-border)] text-[12px] text-[var(--velox-ink)] focus:outline-none"
+                className="w-full h-7 px-2 rounded-[var(--velox-radius-sm)] bg-[var(--velox-canvas)] border border-[var(--velox-border-strong)] text-[12px] text-[var(--velox-ink)]"
               />
               <input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && saveStation()}
                 placeholder="https://… (stream MP3/AAC)"
-                className="w-full h-7 px-2 rounded-md bg-[var(--velox-canvas)] border border-[var(--velox-border)] text-[12px] font-mono text-[var(--velox-ink)] focus:outline-none"
+                className="w-full h-7 px-2 rounded-[var(--velox-radius-sm)] bg-[var(--velox-canvas)] border border-[var(--velox-border-strong)] text-[12px] font-mono text-[var(--velox-ink)]"
               />
               <button
                 type="button"

@@ -180,7 +180,7 @@ export const UsageMeters = memo(function UsageMeters({
           onMouseEnter={clearTimers}
           onMouseLeave={scheduleClose}
           style={{ right: anchorRight }}
-          className="fixed top-11 z-50 w-[308px] max-w-[calc(100vw-24px)] rounded-[var(--velox-radius-lg)] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] p-3 space-y-2.5 animate-velox-pop-in"
+          className="fixed top-11 z-[var(--velox-z-popover)] w-[308px] max-w-[calc(100vw-24px)] rounded-[var(--velox-radius-lg)] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] p-3 space-y-2.5 animate-velox-pop-in"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[length:var(--velox-text-sm)] font-medium text-[var(--velox-ink)] whitespace-nowrap">
