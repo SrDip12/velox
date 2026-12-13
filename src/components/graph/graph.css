@@ -185,6 +185,15 @@
   opacity: 0.62;
 }
 
+.velox-planet[data-filtered-out="true"] {
+  opacity: 0.24;
+  filter: saturate(0.35);
+}
+
+.velox-planet[data-filter-match="true"] .velox-planet-card {
+  border-color: color-mix(in srgb, var(--velox-accent) 62%, transparent);
+}
+
 .velox-planet-orb {
   background:
     radial-gradient(

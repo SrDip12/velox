@@ -20,9 +20,11 @@ export interface UnaffiliatedDockProps {
   activity: Record<string, AgentActivity | null>;
   colorMode: ColorMode;
   collapsed: boolean;
+  matchedNodeIds?: ReadonlySet<string> | null;
   onToggleCollapse: () => void;
   onSelectSession: (sessionId: string) => void;
   onOpenSession: (sessionId: string) => void;
+  onContextMenuSession?: (sessionId: string, x: number, y: number) => void;
   onOpenLeaderPicker?: (leaderId: string, anchor: { x: number; y: number }) => void;
 }
 
@@ -34,9 +36,11 @@ export const UnaffiliatedDock = memo(function UnaffiliatedDock({
   activity,
   colorMode,
   collapsed,
+  matchedNodeIds = null,
   onToggleCollapse,
   onSelectSession,
   onOpenSession,
+  onContextMenuSession,
   onOpenLeaderPicker,
 }: UnaffiliatedDockProps) {
   const t = useT();
@@ -116,9 +120,19 @@ export const UnaffiliatedDock = memo(function UnaffiliatedDock({
           type="button"
           onClick={() => onSelectSession(session.id)}
           onDoubleClick={() => onOpenSession(session.id)}
+          onContextMenu={(e) => {
+            if (!onContextMenuSession) return;
+            e.preventDefault();
+            e.stopPropagation();
+            onContextMenuSession(session.id, e.clientX, e.clientY);
+          }}
           aria-label={session.title}
           className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer hover:scale-110 ${
-            asleep ? "opacity-60 grayscale-[45%]" : ""
+            matchedNodeIds !== null && !matchedNodeIds.has(session.id)
+              ? "opacity-25 grayscale"
+              : asleep
+                ? "opacity-60 grayscale-[45%]"
+                : ""
           }`}
           style={{
             backgroundColor: isLight ? "rgba(255, 255, 255, 0.92)" : "var(--velox-surface)",

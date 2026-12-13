@@ -87,10 +87,13 @@ export interface ConstellationNodeProps {
   lastMessagePeerTitle: string | null;
   /** Id of the newest message currently landing on this node (drives a one-shot ripple). */
   arrivalKey: string | null;
+  filteredOut?: boolean;
+  filterMatched?: boolean;
   onHoverStart: (id: string) => void;
   onHoverEnd: (id: string) => void;
   onSelect: (id: string) => void;
   onOpen: (id: string) => void;
+  onContextMenu?: (id: string, x: number, y: number) => void;
 }
 
 export const ConstellationNode = memo(function ConstellationNode({
@@ -108,10 +111,13 @@ export const ConstellationNode = memo(function ConstellationNode({
   lastMessage,
   lastMessagePeerTitle,
   arrivalKey,
+  filteredOut = false,
+  filterMatched = false,
   onHoverStart,
   onHoverEnd,
   onSelect,
   onOpen,
+  onContextMenu,
 }: ConstellationNodeProps) {
   const t = useT();
   const { session, card, radius } = node;
@@ -165,6 +171,8 @@ export const ConstellationNode = memo(function ConstellationNode({
       data-constellation-interactive="node"
       data-selected={selected ? "true" : undefined}
       data-dim={asleep ? "true" : undefined}
+      data-filtered-out={filteredOut ? "true" : undefined}
+      data-filter-match={filterMatched ? "true" : undefined}
       onMouseEnter={() => onHoverStart(node.id)}
       onMouseLeave={() => onHoverEnd(node.id)}
       onClick={(e) => {
@@ -174,6 +182,12 @@ export const ConstellationNode = memo(function ConstellationNode({
       onDoubleClick={(e) => {
         e.stopPropagation();
         onOpen(node.id);
+      }}
+      onContextMenu={(e) => {
+        if (!onContextMenu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onContextMenu(node.id, e.clientX, e.clientY);
       }}
       className="velox-planet absolute cursor-pointer"
       style={

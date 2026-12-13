@@ -162,6 +162,9 @@ pub fn run() {
             commands::graph::set_session_leader,
             commands::graph::reset_session_leader,
             commands::graph::clear_session_graph_history,
+            // == Lane U ==
+            commands::graph::send_local_session_message,
+            commands::graph::spawn_graph_worker,
             commands::usage::get_usage,
             commands::usage::test_usage_command,
             // == Lane L ==

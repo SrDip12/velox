@@ -3,15 +3,34 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSessionGraph } from "../../hooks/useSessionGraph";
 import { useT } from "../../i18n";
 import type { AgentActivity } from "../../lib/agentActivity";
+import { getErrorMessage } from "../../lib/errors";
 import { buildSessionGraph } from "../../lib/sessionGraph";
+import { sendLocalSessionMessage, spawnGraphWorker } from "../../lib/sessionGraphApi";
+import {
+  EMPTY_GRAPH_FILTERS,
+  filterGraphNodeIds,
+  findDirectionalNeighbor,
+  hasActiveGraphFilters,
+  type GraphFilters,
+  type NavDirection,
+} from "../../lib/sessionGraphQuery";
 import { countUnreadByNode } from "../../lib/sessionGraphVisual";
+import { veloxApi } from "../../lib/tauri";
 import type { ColorMode } from "../../themes/types";
-import type { LeaderSource, SessionRecord, WorkspaceConfig } from "../../types/ipc";
+import type {
+  AgentPreset,
+  LeaderSource,
+  SessionRecord,
+  WorkspaceConfig,
+} from "../../types/ipc";
+import { ActivityFeedPanel } from "./ActivityFeedPanel";
 import {
   ConstellationCanvas,
   type ConstellationCanvasHandle,
 } from "./ConstellationCanvas";
+import { GraphSearchBar } from "./GraphSearchBar";
 import { GraphToolbar } from "./GraphToolbar";
+import { NodeContextMenu } from "./NodeContextMenu";
 import { NodeInspectorPanel } from "./NodeInspectorPanel";
 import { UnaffiliatedDock } from "./UnaffiliatedDock";
 import { useSeenMessages } from "./useSeenMessages";
@@ -29,14 +48,20 @@ function loadMinimapVisible(): boolean {
   return true;
 }
 
+type SidePanelMode = "none" | "inspector" | "feed";
+
 export interface SessionGraphViewProps {
   sessions: SessionRecord[];
+  presets?: readonly AgentPreset[];
   workspaces?: WorkspaceConfig[];
   activeSessionId: string | null;
   activity: Record<string, AgentActivity | null>;
   colorMode: ColorMode;
   onOpenSession: (sessionId: string) => void;
+  onOpenInSplit?: (session: SessionRecord) => void;
   onWakeSession: (sessionId: string) => void;
+  onSleepSession?: (sessionId: string) => void;
+  onCloseSession?: (sessionId: string) => void;
   onClose: () => void;
   onToast: (message: string, durationMs?: number) => void;
   /** Optional integration point from Lane G's LeaderPicker; crown buttons render only when set. */
@@ -45,25 +70,68 @@ export interface SessionGraphViewProps {
 
 export function SessionGraphView({
   sessions,
+  presets = [],
   workspaces,
   activeSessionId,
   activity,
   colorMode,
   onOpenSession,
+  onOpenInSplit,
   onWakeSession,
+  onSleepSession,
+  onCloseSession,
   onClose,
   onToast,
   onOpenLeaderPicker,
 }: SessionGraphViewProps) {
   const t = useT();
   const canvasRef = useRef<ConstellationCanvasHandle | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const jumpIdxRef = useRef(0);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sidePanel, setSidePanel] = useState<SidePanelMode>("none");
   const [dockVisible, setDockVisible] = useState(true);
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [minimapVisible, setMinimapVisible] = useState<boolean>(loadMinimapVisible);
+  const [filters, setFilters] = useState<GraphFilters>(EMPTY_GRAPH_FILTERS);
+  const [contextMenu, setContextMenu] = useState<{
+    sessionId: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [focusComposerToken, setFocusComposerToken] = useState(0);
+  const [openSpawnToken, setOpenSpawnToken] = useState(0);
+  // Optimistic keepAwake overrides so dev mock & immediate toggles update visually right away.
+  const [keepAwakeOverrides, setKeepAwakeOverrides] = useState<Record<string, boolean>>({});
 
   const { since, seenAt, markSeen } = useSeenMessages();
+
+  // Reconcile optimistic keepAwake overrides whenever upstream sessions reflect the change.
+  useEffect(() => {
+    setKeepAwakeOverrides((prev) => {
+      const entries = Object.entries(prev);
+      if (entries.length === 0) return prev;
+      let changed = false;
+      const next: Record<string, boolean> = {};
+      for (const [id, val] of entries) {
+        const s = sessions.find((item) => item.id === id);
+        if (s && Boolean(s.keepAwake) !== val) {
+          next[id] = val;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [sessions]);
+
+  const effectiveSessions = useMemo(() => {
+    if (Object.keys(keepAwakeOverrides).length === 0) return sessions;
+    return sessions.map((s) =>
+      s.id in keepAwakeOverrides ? { ...s, keepAwake: keepAwakeOverrides[s.id] } : s,
+    );
+  }, [sessions, keepAwakeOverrides]);
 
   const toggleMinimap = useCallback(() => {
     setMinimapVisible((prev) => {
@@ -94,13 +162,13 @@ export function SessionGraphView({
   } = useSessionGraph({ onActionError: handleActionError });
 
   const graph = useMemo(
-    () => buildSessionGraph(sessions, snapshot, { workspaces }),
-    [sessions, snapshot, workspaces],
+    () => buildSessionGraph(effectiveSessions, snapshot, { workspaces }),
+    [effectiveSessions, snapshot, workspaces],
   );
 
   const titleById = useMemo(
-    () => new Map(sessions.map((s) => [s.id, s.title])),
-    [sessions],
+    () => new Map(effectiveSessions.map((s) => [s.id, s.title])),
+    [effectiveSessions],
   );
 
   const recentMessages = useMemo(() => snapshot?.recent ?? [], [snapshot?.recent]);
@@ -109,6 +177,17 @@ export function SessionGraphView({
     () => countUnreadByNode(recentMessages, seenAt, since),
     [recentMessages, seenAt, since],
   );
+
+  const filtersActive = hasActiveGraphFilters(filters);
+  const matchedNodeIds = useMemo(() => {
+    if (!filtersActive) return null;
+    return filterGraphNodeIds(graph.allNodes, filters, activity);
+  }, [filtersActive, graph.allNodes, filters, activity]);
+
+  // Reset jump index whenever filter results change.
+  useEffect(() => {
+    jumpIdxRef.current = 0;
+  }, [filters]);
 
   // Mark the active or selected session as seen so its unread badge clears right away.
   useEffect(() => {
@@ -119,6 +198,16 @@ export function SessionGraphView({
     if (selectedId) markSeen(selectedId);
   }, [selectedId, markSeen]);
 
+  const handleSelectNode = useCallback((sessionId: string | null) => {
+    setContextMenu(null);
+    setSelectedId(sessionId);
+    if (sessionId) {
+      setSidePanel("inspector");
+    } else {
+      setSidePanel((prev) => (prev === "inspector" ? "none" : prev));
+    }
+  }, []);
+
   const handleOpenSession = useCallback(
     (sessionId: string) => {
       markSeen(sessionId);
@@ -127,18 +216,77 @@ export function SessionGraphView({
     [markSeen, onOpenSession],
   );
 
-  // Clear selection if the selected session disappears.
+  const handleSelectAndFocus = useCallback((sessionId: string) => {
+    setContextMenu(null);
+    setSelectedId(sessionId);
+    setSidePanel("inspector");
+    canvasRef.current?.focusNode(sessionId);
+  }, []);
+
+  const handleFocusFromFeed = useCallback((sessionId: string) => {
+    setSelectedId(sessionId);
+    canvasRef.current?.focusNode(sessionId);
+  }, []);
+
+  const handleToggleFeed = useCallback(() => {
+    setContextMenu(null);
+    setSidePanel((prev) => (prev === "feed" ? "none" : "feed"));
+  }, []);
+
+  const handleJumpNextMatch = useCallback(() => {
+    const orderedMatches = matchedNodeIds
+      ? graph.allNodes.filter((n) => matchedNodeIds.has(n.id))
+      : graph.nodes;
+    if (orderedMatches.length === 0) return;
+    const target = orderedMatches[jumpIdxRef.current % orderedMatches.length];
+    jumpIdxRef.current = (jumpIdxRef.current + 1) % orderedMatches.length;
+    setSelectedId(target.id);
+    setSidePanel("inspector");
+    if (!target.standalone) {
+      canvasRef.current?.focusNode(target.id);
+    }
+  }, [matchedNodeIds, graph.allNodes, graph.nodes]);
+
+  const handleOpenContextMenu = useCallback((sessionId: string, x: number, y: number) => {
+    setSelectedId(sessionId);
+    setContextMenu({ sessionId, x, y });
+  }, []);
+
+  const handleRequestMessage = useCallback((sessionId: string) => {
+    setContextMenu(null);
+    setSelectedId(sessionId);
+    setSidePanel("inspector");
+    setFocusComposerToken((n) => n + 1);
+  }, []);
+
+  const handleRequestSpawnWorker = useCallback((leaderId: string) => {
+    setContextMenu(null);
+    setSelectedId(leaderId);
+    setSidePanel("inspector");
+    setOpenSpawnToken((n) => n + 1);
+  }, []);
+
+  // Clear selection / context menu if the selected session disappears.
   useEffect(() => {
     if (selectedId && !graph.allNodes.some((n) => n.id === selectedId)) {
       setSelectedId(null);
+      setSidePanel((prev) => (prev === "inspector" ? "none" : prev));
     }
-  }, [selectedId, graph.allNodes]);
+    if (contextMenu && !graph.allNodes.some((n) => n.id === contextMenu.sessionId)) {
+      setContextMenu(null);
+    }
+  }, [selectedId, contextMenu, graph.allNodes]);
 
-  // Esc closes the graph view and returns to terminals (unless a modal/popover dialog is open).
+  // Keyboard navigation: Arrows navigate spatially, Enter opens, M opens composer, / searches, Esc closes.
   useEffect(() => {
+    const ARROW_DIR: Record<string, NavDirection> = {
+      ArrowUp: "up",
+      ArrowDown: "down",
+      ArrowLeft: "left",
+      ArrowRight: "right",
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // An open popover (vassal picker, toolbar menu) takes Esc for itself.
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (
         e.target instanceof HTMLInputElement ||
@@ -147,21 +295,70 @@ export function SessionGraphView({
       ) {
         return;
       }
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const dir = ARROW_DIR[e.key];
+      if (dir) {
+        const candidates = matchedNodeIds
+          ? graph.nodes.filter((n) => matchedNodeIds.has(n.id))
+          : graph.nodes;
+        const pool = candidates.length > 0 ? candidates : graph.nodes;
+        if (pool.length === 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const nextId = findDirectionalNeighbor(pool, selectedId, dir);
+        if (nextId) {
+          setSelectedId(nextId);
+          canvasRef.current?.focusNode(nextId);
+        }
+        return;
+      }
+
+      if (e.key === "Enter" && selectedId) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleOpenSession(selectedId);
+        return;
+      }
+
+      if (e.key === "m" || e.key === "M") {
+        const targetId = selectedId ?? graph.nodes[0]?.id ?? graph.allNodes[0]?.id ?? null;
+        if (!targetId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        handleRequestMessage(targetId);
+        return;
+      }
+
+      if (e.key === "/") {
+        e.preventDefault();
+        e.stopPropagation();
+        searchInputRef.current?.focus();
+      }
     };
+
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [onClose]);
+  }, [
+    onClose,
+    graph.nodes,
+    graph.allNodes,
+    matchedNodeIds,
+    selectedId,
+    handleOpenSession,
+    handleRequestMessage,
+  ]);
 
   const handleFitView = useCallback(() => {
     canvasRef.current?.fitView();
-  }, []);
-
-  const handleSelectAndFocus = useCallback((sessionId: string) => {
-    setSelectedId(sessionId);
-    canvasRef.current?.focusNode(sessionId);
   }, []);
 
   const handleConfirmLeader = useCallback(
@@ -188,6 +385,102 @@ export function SessionGraphView({
     [stopReporting, titleById, onToast, t],
   );
 
+  const handleToggleKeepAwake = useCallback(
+    async (sessionId: string, nextKeepAwake: boolean) => {
+      setKeepAwakeOverrides((prev) => ({ ...prev, [sessionId]: nextKeepAwake }));
+      try {
+        await veloxApi.setSessionKeepAwake(sessionId, nextKeepAwake);
+        const title = titleById.get(sessionId) ?? sessionId.slice(0, 8);
+        onToast(
+          t(
+            nextKeepAwake
+              ? "graph.u.toast.keepAwakeEnabled"
+              : "graph.u.toast.keepAwakeDisabled",
+            { title },
+          ),
+          2400,
+        );
+      } catch (err) {
+        setKeepAwakeOverrides((prev) => {
+          const copy = { ...prev };
+          delete copy[sessionId];
+          return copy;
+        });
+        onToast(getErrorMessage(err, "Could not update always-awake setting"), 4000);
+      }
+    },
+    [titleById, onToast, t],
+  );
+
+  const handleSleepSession = useCallback(
+    (sessionId: string) => {
+      if (!onSleepSession) return;
+      onSleepSession(sessionId);
+      const title = titleById.get(sessionId) ?? sessionId.slice(0, 8);
+      onToast(t("graph.u.toast.slept", { title }), 2200);
+    },
+    [onSleepSession, titleById, onToast, t],
+  );
+
+  const handleSendMessage = useCallback(
+    async ({
+      toSessionId,
+      text,
+      fromSessionId,
+    }: {
+      toSessionId: string;
+      text: string;
+      fromSessionId: string | null;
+    }): Promise<boolean> => {
+      const receipt = await sendLocalSessionMessage({
+        toSessionId,
+        text,
+        fromSessionId,
+      });
+      const title = receipt.toTitle || titleById.get(toSessionId) || toSessionId.slice(0, 8);
+      onToast(
+        t(
+          receipt.status === "queued" || receipt.wokeUp
+            ? "graph.u.composer.queued"
+            : "graph.u.composer.sent",
+          { title },
+        ),
+        2600,
+      );
+      return true;
+    },
+    [titleById, onToast, t],
+  );
+
+  const handleSpawnWorker = useCallback(
+    async ({
+      leaderSessionId,
+      task,
+      preset,
+      branch,
+    }: {
+      leaderSessionId: string;
+      task: string;
+      preset: string | null;
+      branch: string | null;
+    }): Promise<boolean> => {
+      const res = await spawnGraphWorker({
+        leaderSessionId,
+        task,
+        preset,
+        branch,
+      });
+      onToast(
+        res.status === "approved"
+          ? t("graph.u.spawn.approvedToast", { title: res.title })
+          : t("graph.u.spawn.pendingToast", { branch: res.branch }),
+        3600,
+      );
+      return true;
+    },
+    [onToast, t],
+  );
+
   const handleClearHistory = useCallback(async (): Promise<boolean> => {
     const ok = await clearHistory();
     if (ok) onToast(t("graph.toast.historyCleared"), 2200);
@@ -197,6 +490,12 @@ export function SessionGraphView({
   const selectedNode = useMemo(
     () => (selectedId ? (graph.allNodes.find((n) => n.id === selectedId) ?? null) : null),
     [selectedId, graph.allNodes],
+  );
+
+  const contextMenuNode = useMemo(
+    () =>
+      contextMenu ? (graph.allNodes.find((n) => n.id === contextMenu.sessionId) ?? null) : null,
+    [contextMenu, graph.allNodes],
   );
 
   const hasHistory =
@@ -213,14 +512,27 @@ export function SessionGraphView({
         totalMessages={graph.totalMessages}
         hasTeams={graph.hasTeams}
         minimapVisible={minimapVisible}
+        feedOpen={sidePanel === "feed"}
         dockVisible={dockVisible}
         hasHistory={hasHistory}
         onFitView={handleFitView}
         onToggleMinimap={toggleMinimap}
+        onToggleFeed={handleToggleFeed}
         onToggleDock={() => setDockVisible((v) => !v)}
         onClearHistory={handleClearHistory}
         onClose={onClose}
       />
+
+      {graph.allNodes.length > 0 && (
+        <GraphSearchBar
+          inputRef={searchInputRef}
+          filters={filters}
+          allNodes={graph.allNodes}
+          matchedCount={matchedNodeIds ? matchedNodeIds.size : graph.allNodes.length}
+          onChange={setFilters}
+          onJumpNextMatch={handleJumpNextMatch}
+        />
+      )}
 
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
         <div className="flex-1 relative min-w-0 h-full flex">
@@ -245,8 +557,10 @@ export function SessionGraphView({
                 colorMode={colorMode}
                 dockInset={dockInset}
                 minimapVisible={minimapVisible}
-                onSelectNode={setSelectedId}
+                matchedNodeIds={matchedNodeIds}
+                onSelectNode={handleSelectNode}
                 onOpenSession={handleOpenSession}
+                onNodeContextMenu={handleOpenContextMenu}
                 onOpenLeaderPicker={onOpenLeaderPicker}
               />
 
@@ -259,9 +573,11 @@ export function SessionGraphView({
                   activity={activity}
                   colorMode={colorMode}
                   collapsed={dockCollapsed}
+                  matchedNodeIds={matchedNodeIds}
                   onToggleCollapse={() => setDockCollapsed((v) => !v)}
-                  onSelectSession={setSelectedId}
+                  onSelectSession={handleSelectNode}
                   onOpenSession={handleOpenSession}
+                  onContextMenuSession={handleOpenContextMenu}
                   onOpenLeaderPicker={onOpenLeaderPicker}
                 />
               )}
@@ -269,23 +585,64 @@ export function SessionGraphView({
           )}
         </div>
 
-        {selectedNode && (
+        {sidePanel === "inspector" && selectedNode && (
           <NodeInspectorPanel
             node={selectedNode}
             allNodes={graph.allNodes}
-            sessions={sessions}
-            recentMessages={snapshot?.recent ?? []}
+            sessions={effectiveSessions}
+            presets={presets}
+            recentMessages={recentMessages}
             activity={activity[selectedNode.id] ?? null}
+            focusComposerToken={focusComposerToken}
+            openSpawnToken={openSpawnToken}
             onSelectNode={handleSelectAndFocus}
-            onOpenTerminal={onOpenSession}
+            onOpenTerminal={handleOpenSession}
+            onOpenInSplit={onOpenInSplit}
             onWakeSession={onWakeSession}
+            onSleepSession={onSleepSession ? handleSleepSession : undefined}
+            onToggleKeepAwake={handleToggleKeepAwake}
+            onSendMessage={handleSendMessage}
+            onSpawnWorker={handleSpawnWorker}
+            onCloseSession={onCloseSession}
             onConfirmLeader={handleConfirmLeader}
             onStopReporting={handleStopReporting}
             onOpenLeaderPicker={onOpenLeaderPicker}
-            onClose={() => setSelectedId(null)}
+            onClose={() => {
+              setSelectedId(null);
+              setSidePanel("none");
+            }}
+          />
+        )}
+
+        {sidePanel === "feed" && (
+          <ActivityFeedPanel
+            messages={recentMessages}
+            allNodes={graph.allNodes}
+            onFocusNode={handleFocusFromFeed}
+            onClose={() => setSidePanel("none")}
           />
         )}
       </div>
+
+      {contextMenu && contextMenuNode && (
+        <NodeContextMenu
+          node={contextMenuNode}
+          allNodes={graph.allNodes}
+          position={{ x: contextMenu.x, y: contextMenu.y }}
+          onOpenTerminal={handleOpenSession}
+          onOpenInSplit={onOpenInSplit}
+          onSendMessage={handleRequestMessage}
+          onOpenLeaderPicker={onOpenLeaderPicker}
+          onAssignLeader={handleConfirmLeader}
+          onStopReporting={handleStopReporting}
+          onToggleKeepAwake={handleToggleKeepAwake}
+          onSleepSession={onSleepSession ? handleSleepSession : undefined}
+          onWakeSession={onWakeSession}
+          onSpawnWorker={handleRequestSpawnWorker}
+          onCloseSession={onCloseSession}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
     </div>
   );
 }

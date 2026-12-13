@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import {
+  Activity,
   Map as MapIcon,
   Maximize2,
   MoreHorizontal,
@@ -17,10 +18,12 @@ export interface GraphToolbarProps {
   totalMessages: number;
   hasTeams: boolean;
   minimapVisible: boolean;
+  feedOpen: boolean;
   dockVisible: boolean;
   hasHistory: boolean;
   onFitView: () => void;
   onToggleMinimap: () => void;
+  onToggleFeed: () => void;
   onToggleDock: () => void;
   onClearHistory: () => Promise<boolean>;
   onClose: () => void;
@@ -34,10 +37,12 @@ export const GraphToolbar = memo(function GraphToolbar({
   totalMessages,
   hasTeams,
   minimapVisible,
+  feedOpen,
   dockVisible,
   hasHistory,
   onFitView,
   onToggleMinimap,
+  onToggleFeed,
   onToggleDock,
   onClearHistory,
   onClose,
@@ -125,6 +130,26 @@ export const GraphToolbar = memo(function GraphToolbar({
         >
           <Maximize2 className="w-3.5 h-3.5 text-[var(--velox-ink-muted)]" />
           <span className="hidden sm:inline">{t("graph.action.fitView")}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleFeed}
+          title={t("graph.u.feed.title")}
+          aria-label={t("graph.u.feed.title")}
+          aria-pressed={feedOpen}
+          className={`h-7 px-2.5 flex items-center gap-1.5 rounded-md border text-[11.5px] font-medium transition-colors cursor-pointer ${
+            feedOpen
+              ? "bg-[var(--velox-active)] border-[var(--velox-accent)]/40 text-[var(--velox-ink)]"
+              : "bg-[var(--velox-pill-bg)] border-[var(--velox-pill-border)] text-[var(--velox-ink-secondary)] hover:bg-[var(--velox-hover)] hover:text-[var(--velox-ink)]"
+          }`}
+        >
+          <Activity
+            className={`w-3.5 h-3.5 ${
+              feedOpen ? "text-[var(--velox-accent-soft)]" : "text-[var(--velox-ink-muted)]"
+            }`}
+          />
+          <span className="hidden md:inline">{t("graph.u.feed.toggle")}</span>
         </button>
 
         {hasTeams && (

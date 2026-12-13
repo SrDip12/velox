@@ -9,6 +9,11 @@ import type {
   SessionGraphNode,
   SessionGraphSnapshot,
 } from "../types/ipc";
+import {
+  registerGraphMockOrchestration,
+  type LocalMessageReceipt,
+  type SpawnGraphWorkerResult,
+} from "./sessionGraphApi.ts";
 
 interface MockSessionRef {
   id: string;
@@ -232,6 +237,126 @@ export function createMockSessionGraph(getSessions: () => MockSessionRef[]) {
       trafficTimer = undefined;
     }
   }
+
+  // Register live dev-mode handlers for graph message composer & worker spawn.
+  registerGraphMockOrchestration({
+    sendLocalSessionMessage: async ({
+      toSessionId,
+      text,
+      fromSessionId,
+    }): Promise<LocalMessageReceipt> => {
+      const trimmed = text.trim();
+      if (!trimmed) throw new Error("Message cannot be empty");
+      const ids = sessionIds();
+      if (!ids.has(toSessionId)) throw new Error(`Unknown session: ${toSessionId}`);
+      if (fromSessionId && fromSessionId === toSessionId) {
+        throw new Error("Cannot send a message to the same session");
+      }
+      const messageId = `mock-ui-${Date.now()}`;
+      const fromId = fromSessionId && ids.has(fromSessionId) ? fromSessionId : "";
+      const fromTitle = fromId ? titleOf(fromId) : "You";
+      const toTitle = titleOf(toSessionId);
+      const preview = trimmed.slice(0, 140);
+      const nowIso = new Date().toISOString();
+
+      const queuedEvent: LocalMessageEvent = {
+        id: messageId,
+        fromSessionId: fromId,
+        fromTitle,
+        toSessionId,
+        toTitle,
+        status: "queued",
+        wokeUp: false,
+        preview,
+        timestamp: nowIso,
+      };
+      for (const cb of messageListeners) cb(queuedEvent);
+
+      setTimeout(() => {
+        const at = new Date().toISOString();
+        for (const cb of messageListeners) {
+          cb({ ...queuedEvent, status: "delivered", timestamp: at });
+        }
+        if (fromId) {
+          const existing = links.find(
+            (l) => l.fromSessionId === fromId && l.toSessionId === toSessionId,
+          );
+          if (existing) {
+            links = links.map((l) =>
+              l === existing
+                ? { ...l, delivered: l.delivered + 1, lastAt: at, lastPreview: preview }
+                : l,
+            );
+          } else {
+            links = [
+              ...links,
+              {
+                fromSessionId: fromId,
+                toSessionId,
+                delivered: 1,
+                failed: 0,
+                firstAt: at,
+                lastAt: at,
+                lastPreview: preview,
+              },
+            ];
+          }
+          recent = [
+            {
+              id: messageId,
+              fromSessionId: fromId,
+              toSessionId,
+              status: "delivered" as const,
+              preview,
+              at,
+            },
+            ...recent,
+          ].slice(0, MAX_RECENT);
+          emitGraph();
+        }
+      }, 280);
+
+      return {
+        messageId,
+        fromSessionId: fromId || null,
+        fromTitle,
+        toSessionId,
+        toTitle,
+        status: "delivered",
+        wokeUp: false,
+        detail: null,
+      };
+    },
+    spawnGraphWorker: async ({
+      leaderSessionId,
+      task,
+      branch,
+      title,
+    }): Promise<SpawnGraphWorkerResult> => {
+      const trimmed = task.trim();
+      if (!trimmed) throw new Error("Task cannot be empty");
+      if (!sessionIds().has(leaderSessionId)) {
+        throw new Error(`Unknown leader session: ${leaderSessionId}`);
+      }
+      const slug =
+        branch?.trim() ||
+        `velox/${
+          trimmed
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 28) || "worker"
+        }`;
+      return {
+        requestId: `mock-spawn-${Date.now()}`,
+        status: "pending",
+        sessionId: null,
+        title: title?.trim() || slug.replace(/^velox\//, ""),
+        branch: slug,
+        worktreePath: null,
+      };
+    },
+  });
 
   return {
     getSessionGraph: async (): Promise<SessionGraphSnapshot> => snapshot(),

@@ -58,8 +58,11 @@ export interface ConstellationCanvasProps {
   colorMode: ColorMode;
   dockInset: number;
   minimapVisible: boolean;
+  /** Null when no search/filter is active; otherwise the set of matching node ids. */
+  matchedNodeIds?: ReadonlySet<string> | null;
   onSelectNode: (sessionId: string | null) => void;
   onOpenSession: (sessionId: string) => void;
+  onNodeContextMenu?: (sessionId: string, x: number, y: number) => void;
   onOpenLeaderPicker?: (leaderId: string, anchor: { x: number; y: number }) => void;
 }
 
@@ -103,8 +106,10 @@ export const ConstellationCanvas = memo(
       colorMode,
       dockInset,
       minimapVisible,
+      matchedNodeIds = null,
       onSelectNode,
       onOpenSession,
+      onNodeContextMenu,
       onOpenLeaderPicker,
     },
     ref,
@@ -781,7 +786,12 @@ export const ConstellationCanvas = memo(
                     : "var(--velox-accent)"
                   : "var(--velox-ink-muted)";
 
-                const strokeOpacity = isHovered
+                const edgeDimmed =
+                  matchedNodeIds !== null &&
+                  !matchedNodeIds.has(edge.source) &&
+                  !matchedNodeIds.has(edge.target);
+
+                const baseOpacity = isHovered
                   ? 1
                   : touchesHoveredNode
                     ? isTraffic
@@ -792,6 +802,7 @@ export const ConstellationCanvas = memo(
                       : isInferred
                         ? 0.7
                         : 0.86;
+                const strokeOpacity = edgeDimmed ? baseOpacity * 0.25 : baseOpacity;
                 const strokeDasharray = isInferred ? "5 4" : isTraffic ? "2 4" : undefined;
                 const markerEnd = isHierarchy
                   ? isInferred
@@ -897,10 +908,13 @@ export const ConstellationCanvas = memo(
                   lastMessage={lastMsg}
                   lastMessagePeerTitle={peerTitle}
                   arrivalKey={arrivalKeyByNode.get(node.id) ?? null}
+                  filteredOut={matchedNodeIds !== null && !matchedNodeIds.has(node.id)}
+                  filterMatched={matchedNodeIds !== null && matchedNodeIds.has(node.id)}
                   onHoverStart={keepNodeHover}
                   onHoverEnd={scheduleCloseNodeHover}
                   onSelect={onSelectNode}
                   onOpen={onOpenSession}
+                  onContextMenu={onNodeContextMenu}
                 />
               );
             })}
