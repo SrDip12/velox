@@ -1,15 +1,22 @@
 /** Connector IPC (lane K) plus the browser-dev mock, spread into `veloxApi` by `tauri.ts`. */
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { commandLineOf } from "./connectors.ts";
+import { createConnectorsMockR5 } from "./connectorsMockR5.ts";
 import type {
   ConnectorField,
   ConnectorInfo,
+  ConnectorLogLine,
+  ConnectorRuntimeEvent,
   ConnectorTestResult,
+  ConnectorToolCallResult,
+  ConnectorToolsResult,
   ConnectorsOverview,
   CustomConnectorDef,
   DisableConnectorResult,
   EnableConnectorResult,
   ImportCandidate,
+  RegistrySearchResult,
 } from "./connectorsTypes.ts";
 
 export const connectorsTauriApi = {
@@ -34,6 +41,24 @@ export const connectorsTauriApi = {
   /** Returns the new connector's id. */
   importClaudeMcp: (configPath: string, name: string) =>
     invoke<string>("import_claude_mcp", { configPath, name }),
+  // == Round 5 contract (lane Q implements the commands) ==
+  /** `tools/list` of a connected connector, through the gateway (may be cached). */
+  listConnectorTools: (id: string) =>
+    invoke<ConnectorToolsResult>("list_connector_tools", { id }),
+  /** Runs one tool (hub playground). `args` is the JSON object the tool's schema describes. */
+  callConnectorTool: (id: string, tool: string, args: Record<string, unknown>) =>
+    invoke<ConnectorToolCallResult>("call_connector_tool", { id, tool, args }),
+  /** Last ~500 log lines of the connector's server (secrets redacted). */
+  connectorLogs: (id: string) => invoke<ConnectorLogLine[]>("connector_logs", { id }),
+  restartConnector: (id: string) => invoke<ConnectorsOverview>("restart_connector", { id }),
+  /** Official MCP Registry search; `cursor` from the previous page, or null. */
+  searchConnectorRegistry: (query: string, cursor: string | null) =>
+    invoke<RegistrySearchResult>("search_connector_registry", { query, cursor }),
+  /** Adds a registry server as a connector (state "off"); returns its id for the setup dialog. */
+  addRegistryConnector: (name: string, version: string, option: number) =>
+    invoke<string>("add_registry_connector", { name, version, option }),
+  onConnectorRuntime: (cb: (ev: ConnectorRuntimeEvent) => void): Promise<UnlistenFn> =>
+    listen<ConnectorRuntimeEvent>("connector-runtime", (e) => cb(e.payload)),
 };
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -236,5 +261,21 @@ export function createConnectorsMock() {
       ]);
       return name;
     },
+    // == Round 5 mock (lane R owns connectorsMockR5.ts) ==
+    ...createConnectorsMockR5({ load, setConnectors, customEntry }),
   };
+}
+
+/** Helpers the round-5 mock reuses from the lane K mock. */
+export interface ConnectorsMockHooks {
+  load: () => Promise<ConnectorsOverview>;
+  setConnectors: (fn: (list: ConnectorInfo[]) => ConnectorInfo[]) => Promise<ConnectorsOverview>;
+  customEntry: (
+    id: string,
+    name: string,
+    description: string,
+    command: string,
+    args: string[],
+    fields: ConnectorField[],
+  ) => ConnectorInfo;
 }

@@ -1137,4 +1137,21 @@ export const es: Record<MessageKey, string> = {
   "mobile.pair.expiredBurned": "El código se invalidó por demasiados intentos, genera uno nuevo.",
   "team.identity.hint": "Comparte tu invitación con un compañero y agrega la suya abajo. Peer-to-peer cifrado, sin VPN ni servidor.",
   "team.peer.missingId": "Pega el Velox ID de tu compañero para conectar.",
+  // == Lane Q keys (connectors engine) go below ==
+  // (end of lane Q)
+
+  // == Lane R keys (connectors hub) go below ==
+  // (end of lane R)
+
+  // == Lane S keys (keep awake + settings) go below ==
+  // (end of lane S)
+
+  // == Lane T keys (aesthetics + themes) go below ==
+  // (end of lane T)
+
+  // == Lane U keys (session graph pro) go below ==
+  // (end of lane U)
+
+  // == Lane V keys (phase 2) go below ==
+  // (end of lane V)
 };

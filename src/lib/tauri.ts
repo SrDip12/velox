@@ -515,11 +515,16 @@ function createDevMockApi() {
     },
     sleepIdleSessions: async (excludeSessionId?: string | null) => {
       sessions = sessions.map((s) =>
-        s.id === excludeSessionId || s.status !== "running"
+        s.id === excludeSessionId || s.status !== "running" || s.keepAwake
           ? s
           : { ...s, status: "sleeping", pid: null, memoryMb: 0 },
       );
       return [...sessions];
+    },
+    // == Round 5 contract (lane S implements set_session_keep_awake in Rust) ==
+    setSessionKeepAwake: async (sessionId: string, keepAwake: boolean) => {
+      sessions = sessions.map((s) => (s.id === sessionId ? { ...s, keepAwake } : s));
+      return sessions.find((s) => s.id === sessionId)!;
     },
     closeSession: async (sessionId: string) => {
       sessions = sessions.filter((s) => s.id !== sessionId);
@@ -1021,6 +1026,10 @@ const tauriApi = {
     invoke<SessionRecord>("wake_session", { sessionId, cols, rows }),
   sleepSession: (sessionId: string) =>
     invoke<SessionRecord>("sleep_session", { sessionId }),
+  // == Round 5 contract (lane S) ==
+  /** Pins a session awake: auto-hibernate and "Sleep idle sessions" skip it; it wakes on startup. */
+  setSessionKeepAwake: (sessionId: string, keepAwake: boolean) =>
+    invoke<SessionRecord>("set_session_keep_awake", { sessionId, keepAwake }),
   sleepIdleSessions: (excludeSessionId?: string | null) =>
     invoke<SessionRecord[]>("sleep_idle_sessions", {
       excludeSessionId: excludeSessionId ?? null,

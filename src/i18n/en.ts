@@ -1139,6 +1139,23 @@ export const en = {
   "mobile.pair.expiredBurned": "The pairing code was invalidated after too many failed attempts. Generate a new one.",
   "team.identity.hint": "Share your invite with a teammate and add theirs below. Encrypted peer-to-peer — no VPN or server required.",
   "team.peer.missingId": "Paste your teammate's Velox ID to connect.",
+  // == Lane Q keys (connectors engine) go below ==
+  // (end of lane Q)
+
+  // == Lane R keys (connectors hub) go below ==
+  // (end of lane R)
+
+  // == Lane S keys (keep awake + settings) go below ==
+  // (end of lane S)
+
+  // == Lane T keys (aesthetics + themes) go below ==
+  // (end of lane T)
+
+  // == Lane U keys (session graph pro) go below ==
+  // (end of lane U)
+
+  // == Lane V keys (phase 2) go below ==
+  // (end of lane V)
 } as const;
 
 export type MessageKey = keyof typeof en;
