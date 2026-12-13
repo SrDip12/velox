@@ -196,7 +196,7 @@ export const PairView = memo(function PairView({
                   }
                 }}
                 placeholder={t("pair.codePlaceholder")}
-                className="w-full h-[52px] pl-11 pr-4 rounded-2xl bg-[var(--velox-surface)] border border-[var(--velox-border-strong)] font-mono text-[20px] tracking-[0.18em] uppercase text-[var(--velox-ink)] placeholder:text-[var(--velox-ink-faint)] outline-none focus:border-[var(--velox-accent)]"
+                className="w-full h-[52px] pl-11 pr-4 rounded-2xl bg-[var(--velox-surface)] border border-[var(--velox-border-strong)] font-mono text-[20px] tracking-[0.18em] uppercase text-[var(--velox-ink)] placeholder:text-[var(--velox-ink-muted)] focus:border-[var(--velox-accent)]"
               />
             </div>
             {effectiveTarget?.pcEndpointId ? (
@@ -231,7 +231,7 @@ export const PairView = memo(function PairView({
                 value={deviceName}
                 onChange={(e) => setDeviceName(e.target.value)}
                 placeholder={t("pair.devicePlaceholder")}
-                className="w-full h-[48px] pl-11 pr-4 rounded-2xl bg-[var(--velox-surface)] border border-[var(--velox-border)] text-[16px] text-[var(--velox-ink)] placeholder:text-[var(--velox-ink-faint)] outline-none focus:border-[var(--velox-accent)]"
+                className="w-full h-[48px] pl-11 pr-4 rounded-2xl bg-[var(--velox-surface)] border border-[var(--velox-border-strong)] text-[16px] text-[var(--velox-ink)] placeholder:text-[var(--velox-ink-muted)] focus:border-[var(--velox-accent)]"
               />
             </div>
           </div>
@@ -246,10 +246,11 @@ export const PairView = memo(function PairView({
             </div>
           )}
 
+          {/* == Lane T: legible disabled state instead of washed-out accent opacity == */}
           <button
             type="submit"
             disabled={submitting || !normalizePairCode(code)}
-            className="velox-tap w-full min-h-[52px] rounded-2xl bg-[var(--velox-accent)] text-[var(--velox-accent-fg)] font-semibold text-[16px] disabled:opacity-40 cursor-pointer"
+            className="velox-tap w-full min-h-[52px] rounded-2xl bg-[var(--velox-accent)] text-[var(--velox-accent-fg)] font-semibold text-[16px] disabled:bg-[var(--velox-elevated)] disabled:text-[var(--velox-ink-muted)] disabled:border disabled:border-[var(--velox-border-strong)] disabled:cursor-not-allowed cursor-pointer"
           >
             {submitting ? t("pair.submitting") : t("pair.submit")}
           </button>

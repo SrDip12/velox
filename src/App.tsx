@@ -42,7 +42,14 @@ import {
 } from "./lib/completionSound";
 import { useUsage } from "./hooks/useUsage";
 import { useAttentionNotifications } from "./hooks/useAttentionNotifications";
-import { onFocusComplete, toggleFlowMusic, toggleFocus } from "./hooks/useFlow";
+import {
+  externalPlayer,
+  getFlowState,
+  onFocusComplete,
+  sourceName,
+  toggleFlowMusic,
+  toggleFocus,
+} from "./hooks/useFlow";
 import { useT } from "./i18n";
 import { DEFAULT_USAGE_CONFIG, veloxApi } from "./lib/tauri";
 import { isFindInTerminalShortcut } from "./lib/shortcuts";
@@ -982,6 +989,23 @@ export function App() {
     [showToast, t],
   );
 
+  // == Lane T: visual feedback when toggling Flow music via Ctrl+Shift+F or palette ==
+  const handleToggleFlowMusic = useCallback(() => {
+    const flow = getFlowState();
+    const ext = externalPlayer();
+    const wasPlaying =
+      flow.playing || flow.loading || Boolean(ext?.handlesToggle() && ext.isPlaying());
+    const label =
+      !flow.playing && !flow.loading && ext?.handlesToggle()
+        ? (ext.label() ?? "Spotify")
+        : sourceName(flow.selected);
+    toggleFlowMusic();
+    showToast(
+      wasPlaying ? t("flow.toast.paused") : t("flow.toast.playing", { name: label }),
+      2200,
+    );
+  }, [showToast, t]);
+
   const handleTogglePeerFullControl = useCallback(
     async (peerName: string, enabled: boolean) => {
       const saved = await veloxApi.setPeerFullControl(peerName, enabled);
@@ -1041,7 +1065,7 @@ export function App() {
         else if (key === "p") run(() => setPaletteOpen((v) => !v));
         else if (key === "t") run(() => setThemesOpen((v) => !v));
         else if (key === "l") run(handleToggleColorMode);
-        else if (key === "f") run(toggleFlowMusic);
+        else if (key === "f") run(handleToggleFlowMusic);
         else if (key === "g") run(handleToggleGraph);
         // == Lane I ==
         else if (key === "d") run(handleToggleChanges);
@@ -1086,6 +1110,7 @@ export function App() {
     guardedCloseSession,
     handleSleepActive,
     handleToggleColorMode,
+    handleToggleFlowMusic,
     handleZoomIn,
     handleZoomOut,
     handleZoomReset,
@@ -1316,12 +1341,12 @@ export function App() {
         )}
       </div>
 
-      {/* Subtle floating action toast */}
+      {/* Subtle floating action toast (Lane T: centered at bottom so SpawnInbox/TaskInbox never cover it) */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="velox-toast pointer-events-none fixed bottom-4 right-4 z-50 flex items-center gap-3 px-3.5 py-2 rounded-xl bg-[var(--velox-elevated)]/95 border border-[var(--velox-border-strong)] text-[12px] font-medium text-[var(--velox-ink)] shadow-[var(--velox-shadow-toast)] animate-velox-toast-in"
+          className="velox-toast pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-[var(--velox-z-popover)] flex items-center gap-3 px-3.5 py-2 rounded-[var(--velox-radius-lg)] bg-[var(--velox-elevated)]/95 border border-[var(--velox-border-strong)] text-[length:var(--velox-text-sm)] font-medium text-[var(--velox-ink)] shadow-[var(--velox-shadow-toast)] animate-velox-toast-in max-w-[calc(100vw-2rem)]"
         >
           <span>{toast.message}</span>
           {toast.action && (
@@ -1406,7 +1431,7 @@ export function App() {
             onOpenSettings={handleOpenSettings}
             onOpenShortcuts={handleOpenShortcuts}
             onOpenUsage={handleOpenUsage}
-            onToggleMusic={toggleFlowMusic}
+            onToggleMusic={handleToggleFlowMusic}
             onToggleFocus={toggleFocus}
             onSleepActive={handleSleepActive}
             onSleepIdle={handleSleepIdleSessions}
