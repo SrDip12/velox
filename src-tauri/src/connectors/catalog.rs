@@ -72,12 +72,52 @@ impl ConnectorField {
     }
 }
 
+/// Where a connector entry came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ConnectorOrigin {
+    Catalog,
+    Custom,
+    Imported,
+    Registry,
+}
+
+/// How the server runs: a local process, or a remote server reached through `mcp-remote`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ConnectorTransport {
+    Stdio,
+    Remote,
+}
+
+/// Categories the hub knows (round 5 contract).
+pub const CATEGORIES: &[&str] = &[
+    "code",
+    "projects",
+    "docs",
+    "data",
+    "web",
+    "design",
+    "productivity",
+    "communication",
+    "cloud",
+    "ai",
+    "search",
+    "browser",
+    "finance",
+    "custom",
+];
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogEntry {
     pub id: String,
     pub name: String,
-    /// code | projects | docs | data | web | design | custom
+    /// One of [`CATEGORIES`].
     pub category: String,
     pub description: Localized,
     pub icon: ConnectorIcon,
@@ -91,18 +131,90 @@ pub struct CatalogEntry {
     pub env: BTreeMap<String, String>,
     #[serde(default)]
     pub fields: Vec<ConnectorField>,
+    // == Round 5 metadata (all optional, so older `connectors.json` files still parse) ==
+    /// Shown in the hub's "Featured" row.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub featured: bool,
+    /// Lowercase search tags.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Who publishes the server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vendor: Option<String>,
+    /// Published by the service's own company.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub official: bool,
+    /// Absent in `catalog.json`; set on custom, imported and registry entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<ConnectorOrigin>,
+    /// For origin `registry`: the MCP Registry server name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registry_name: Option<String>,
+    /// Filled from the command when absent (see [`CatalogEntry::with_derived`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transport: Option<ConnectorTransport>,
+}
+
+impl CatalogEntry {
+    /// `remote` when the server is reached through `mcp-remote`, else `stdio`.
+    pub fn derived_transport(&self) -> ConnectorTransport {
+        if self.args.iter().any(|a| a == "mcp-remote" || a.starts_with("mcp-remote@")) {
+            ConnectorTransport::Remote
+        } else {
+            ConnectorTransport::Stdio
+        }
+    }
+
+    /// Fills `origin` and `transport` for the overview when the entry does not set them.
+    pub fn with_derived(mut self, custom: bool) -> Self {
+        if self.origin.is_none() {
+            self.origin = Some(if custom {
+                ConnectorOrigin::Custom
+            } else {
+                ConnectorOrigin::Catalog
+            });
+        }
+        if self.transport.is_none() {
+            self.transport = Some(self.derived_transport());
+        }
+        self
+    }
+}
+
+/// A curated bundle the hub can connect in one go.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectorPack {
+    pub id: String,
+    pub name: Localized,
+    pub description: Localized,
+    pub connector_ids: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
 struct CatalogFile {
     connectors: Vec<CatalogEntry>,
+    #[serde(default)]
+    packs: Vec<ConnectorPack>,
+}
+
+/// Parsed once: the catalog is embedded and is read on every overview.
+fn catalog_file() -> &'static CatalogFile {
+    static CATALOG: std::sync::OnceLock<CatalogFile> = std::sync::OnceLock::new();
+    CATALOG.get_or_init(|| {
+        serde_json::from_str::<CatalogFile>(CATALOG_JSON)
+            .expect("embedded connector catalog is valid JSON")
+    })
 }
 
 /// The built-in catalog, in display order.
 pub fn builtin_catalog() -> Vec<CatalogEntry> {
-    serde_json::from_str::<CatalogFile>(CATALOG_JSON)
-        .expect("embedded connector catalog is valid JSON")
-        .connectors
+    catalog_file().connectors.clone()
+}
+
+/// The curated packs from `catalog.json`.
+pub fn builtin_packs() -> Vec<ConnectorPack> {
+    catalog_file().packs.clone()
 }
 
 /// Ids become gateway URL segments and config keys: `[a-z0-9-]`, 1-40 chars.
@@ -319,16 +431,49 @@ mod tests {
     #[test]
     fn builtin_catalog_is_well_formed() {
         let catalog = builtin_catalog();
-        assert!(catalog.len() >= 8);
+        assert!(catalog.len() >= 45, "only {} connectors", catalog.len());
+        let featured = catalog.iter().filter(|e| e.featured).count();
+        assert!((8..=12).contains(&featured), "{featured} featured");
         let mut ids = std::collections::HashSet::new();
         for e in &catalog {
             assert!(is_valid_id(&e.id), "{}", e.id);
             assert!(ids.insert(e.id.clone()), "duplicate id {}", e.id);
             assert!(!e.description.en.is_empty() && !e.description.es.is_empty());
-            assert!(matches!(
-                e.category.as_str(),
-                "code" | "projects" | "docs" | "data" | "web" | "design"
-            ));
+            assert!(
+                CATEGORIES.contains(&e.category.as_str()) && e.category != "custom",
+                "{}: bad category {}",
+                e.id,
+                e.category
+            );
+            // Round 5 metadata is filled for every built-in.
+            assert!(e.vendor.as_deref().is_some_and(|v| !v.is_empty()), "{}: vendor", e.id);
+            assert!(!e.tags.is_empty(), "{}: tags", e.id);
+            assert!(
+                e.tags.iter().all(|t| !t.is_empty() && *t == t.to_lowercase()),
+                "{}: tags must be lowercase",
+                e.id
+            );
+            assert_eq!(e.transport, Some(e.derived_transport()), "{}: transport", e.id);
+            assert!(e.origin.is_none() && e.registry_name.is_none(), "{}", e.id);
+            // Only npx / uvx, so "Connect" never runs an arbitrary program.
+            assert!(matches!(e.command.as_str(), "npx" | "uvx"), "{}: {}", e.id, e.command);
+            for url in e.docs_url.iter().chain(e.fields.iter().filter_map(|f| f.help_url.as_ref())) {
+                assert!(url.starts_with("https://"), "{}: {url}", e.id);
+            }
+            // Remote servers: https, except a local app on the loopback (Figma desktop).
+            if e.derived_transport() == ConnectorTransport::Remote {
+                let i = e.args.iter().position(|a| a == "mcp-remote").unwrap();
+                let url = &e.args[i + 1];
+                assert!(
+                    url.starts_with("https://") || url.starts_with("http://127.0.0.1:"),
+                    "{}: {url}",
+                    e.id
+                );
+                // OAuth servers have nothing to fill in; the browser sign-in does it.
+                if e.auth == ConnectorAuth::Oauth {
+                    assert!(e.fields.is_empty(), "{}", e.id);
+                }
+            }
             // Every placeholder names a declared field.
             for t in e.args.iter().chain(e.env.values()) {
                 let mut rest = t.as_str();
@@ -354,6 +499,45 @@ mod tests {
                 assert!(!e.args.iter().any(|a| a.contains(&ph)), "{}", e.id);
             }
         }
+    }
+
+    #[test]
+    fn packs_name_real_connectors() {
+        let ids: Vec<String> = builtin_catalog().into_iter().map(|e| e.id).collect();
+        let packs = builtin_packs();
+        assert!((5..=8).contains(&packs.len()), "{} packs", packs.len());
+        let mut pack_ids = std::collections::HashSet::new();
+        for p in &packs {
+            assert!(is_valid_id(&p.id) && pack_ids.insert(p.id.clone()), "{}", p.id);
+            assert!(!p.name.en.is_empty() && !p.name.es.is_empty());
+            assert!(!p.description.en.is_empty() && !p.description.es.is_empty());
+            assert!(p.connector_ids.len() >= 3, "{}", p.id);
+            for c in &p.connector_ids {
+                assert!(ids.contains(c), "pack {} names unknown connector {c}", p.id);
+            }
+        }
+    }
+
+    #[test]
+    fn derived_metadata_fills_origin_and_transport() {
+        let gh = entry("github").with_derived(false);
+        assert_eq!(gh.origin, Some(ConnectorOrigin::Catalog));
+        assert_eq!(gh.transport, Some(ConnectorTransport::Remote));
+        let mut custom = entry("fetch");
+        custom.transport = None;
+        let custom = custom.with_derived(true);
+        assert_eq!(custom.origin, Some(ConnectorOrigin::Custom));
+        assert_eq!(custom.transport, Some(ConnectorTransport::Stdio));
+        // An explicit origin (imported, registry) is kept.
+        let mut imported = entry("time");
+        imported.origin = Some(ConnectorOrigin::Imported);
+        assert_eq!(imported.with_derived(true).origin, Some(ConnectorOrigin::Imported));
+        // camelCase on the wire, absent fields stay absent.
+        let json = serde_json::to_value(entry("stripe").with_derived(false)).unwrap();
+        assert_eq!(json["origin"], "catalog");
+        assert_eq!(json["transport"], "remote");
+        assert_eq!(json["featured"], true);
+        assert!(json.get("registryName").is_none());
     }
 
     #[test]

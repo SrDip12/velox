@@ -3,8 +3,8 @@
 //! undoes exactly that. Every path is a parameter (`ConnectorPaths`) so tests use a temp HOME.
 
 use crate::connectors::catalog::{
-    backend_config, builtin_catalog, display_command, is_valid_id, validate_fields, CatalogEntry,
-    FieldValues,
+    backend_config, builtin_catalog, builtin_packs, display_command, is_valid_id, validate_fields,
+    CatalogEntry, ConnectorPack, FieldValues,
 };
 use crate::connectors::secrets::{secret_name, SecretStore};
 use crate::connectors::targets::{
@@ -153,6 +153,9 @@ pub struct ConnectorsOverview {
     pub connectors: Vec<ConnectorInfo>,
     pub targets: Vec<ConnectorTarget>,
     pub gateway_port: u16,
+    /// Curated bundles from `catalog.json` (round 5).
+    #[serde(default)]
+    pub packs: Vec<ConnectorPack>,
 }
 
 fn stored_secret_keys(entry: &CatalogEntry, store: &dyn SecretStore) -> Vec<String> {
@@ -223,10 +226,11 @@ pub fn list(
                 }
                 rt = runtime(&record.backend).unwrap_or_default();
             }
+            let custom = custom_ids.contains(&entry.id.as_str());
             ConnectorInfo {
                 command_line: display_command(&entry),
-                custom: custom_ids.contains(&entry.id.as_str()),
-                entry,
+                custom,
+                entry: entry.with_derived(custom),
                 state,
                 error,
                 installed_in,
@@ -241,6 +245,7 @@ pub fn list(
         connectors,
         targets,
         gateway_port: paths.gateway_port,
+        packs: builtin_packs(),
     })
 }
 

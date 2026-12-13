@@ -4,7 +4,7 @@
 
 use crate::connectors::catalog::{
     is_valid_id, builtin_catalog, CatalogEntry, ConnectorAuth, ConnectorField, ConnectorIcon,
-    FieldKind, Localized,
+    ConnectorOrigin, FieldKind, Localized,
 };
 use crate::connectors::manager::{
     load_registry, save_registry, ConnectorPaths, CONNECTORS_LOCK,
@@ -156,7 +156,7 @@ pub fn entry_from_def(id: &str, def: &CustomConnectorDef) -> VeloxResult<Catalog
         def.description.trim().to_string()
     };
     let color = PALETTE[id.bytes().map(usize::from).sum::<usize>() % PALETTE.len()];
-    Ok(CatalogEntry {
+    let mut entry = CatalogEntry {
         id: id.to_string(),
         name: name.to_string(),
         category: "custom".to_string(),
@@ -168,7 +168,16 @@ pub fn entry_from_def(id: &str, def: &CustomConnectorDef) -> VeloxResult<Catalog
         args,
         env,
         fields,
-    })
+        featured: false,
+        tags: Vec::new(),
+        vendor: None,
+        official: false,
+        origin: Some(ConnectorOrigin::Custom),
+        registry_name: None,
+        transport: None,
+    };
+    entry.transport = Some(entry.derived_transport());
+    Ok(entry)
 }
 
 fn taken_ids(custom: &[CatalogEntry]) -> Vec<String> {
@@ -352,6 +361,7 @@ pub fn import_from_claude(
             (e, secret)
         }
     };
+    catalog_entry.origin = Some(ConnectorOrigin::Imported);
     catalog_entry.description = Localized {
         en: format!("Imported from Claude Code · {}", catalog_entry.description.en),
         es: format!("Importado de Claude Code · {}", catalog_entry.description.es),

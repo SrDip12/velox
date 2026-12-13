@@ -8,22 +8,47 @@
         "en": "Repositories, issues, pull requests and Actions through GitHub's official remote MCP server.",
         "es": "Repositorios, issues, pull requests y Actions con el servidor MCP remoto oficial de GitHub."
       },
-      "icon": { "letter": "GH", "color": "#181717" },
+      "icon": {
+        "letter": "GH",
+        "color": "#181717"
+      },
       "docsUrl": "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/set-up-the-github-mcp-server",
       "auth": "token",
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://api.githubcopilot.com/mcp/", "--header", "Authorization:${VELOX_GITHUB_AUTH_HEADER}"],
-      "env": { "VELOX_GITHUB_AUTH_HEADER": "Bearer {token}" },
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.githubcopilot.com/mcp/",
+        "--header",
+        "Authorization:${VELOX_GITHUB_AUTH_HEADER}"
+      ],
+      "env": {
+        "VELOX_GITHUB_AUTH_HEADER": "Bearer {token}"
+      },
       "fields": [
         {
           "key": "token",
-          "label": { "en": "Personal access token", "es": "Token de acceso personal" },
+          "label": {
+            "en": "Personal access token",
+            "es": "Token de acceso personal"
+          },
           "kind": "secret",
           "required": true,
           "placeholder": "github_pat_…",
           "helpUrl": "https://github.com/settings/personal-access-tokens/new"
         }
-      ]
+      ],
+      "tags": [
+        "git",
+        "repos",
+        "issues",
+        "pull-requests",
+        "actions"
+      ],
+      "vendor": "GitHub",
+      "official": true,
+      "featured": true,
+      "transport": "remote"
     },
     {
       "id": "linear",
@@ -33,13 +58,30 @@
         "en": "Issues, projects and cycles from Linear. You sign in with your browser the first time.",
         "es": "Issues, proyectos y ciclos de Linear. La primera vez inicias sesión en el navegador."
       },
-      "icon": { "letter": "Li", "color": "#5E6AD2" },
+      "icon": {
+        "letter": "Li",
+        "color": "#5E6AD2"
+      },
       "docsUrl": "https://linear.app/docs/mcp",
       "auth": "oauth",
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp.linear.app/mcp"],
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.linear.app/mcp"
+      ],
       "env": {},
-      "fields": []
+      "fields": [],
+      "tags": [
+        "issues",
+        "projects",
+        "cycles",
+        "tickets"
+      ],
+      "vendor": "Linear",
+      "official": true,
+      "featured": true,
+      "transport": "remote"
     },
     {
       "id": "notion",
@@ -49,13 +91,64 @@
         "en": "Search, read and edit your Notion pages and databases. You sign in with your browser the first time.",
         "es": "Busca, lee y edita tus páginas y bases de datos de Notion. La primera vez inicias sesión en el navegador."
       },
-      "icon": { "letter": "N", "color": "#000000" },
+      "icon": {
+        "letter": "N",
+        "color": "#000000"
+      },
       "docsUrl": "https://developers.notion.com/docs/get-started-with-mcp",
       "auth": "oauth",
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp.notion.com/mcp"],
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.notion.com/mcp"
+      ],
       "env": {},
-      "fields": []
+      "fields": [],
+      "tags": [
+        "wiki",
+        "pages",
+        "databases",
+        "notes"
+      ],
+      "vendor": "Notion",
+      "official": true,
+      "featured": true,
+      "transport": "remote"
+    },
+    {
+      "id": "atlassian",
+      "name": "Atlassian",
+      "category": "projects",
+      "description": {
+        "en": "Jira issues and Confluence pages through Atlassian's official Rovo MCP server. You sign in with your browser the first time.",
+        "es": "Issues de Jira y páginas de Confluence con el servidor MCP Rovo oficial de Atlassian. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "At",
+        "color": "#0052CC"
+      },
+      "docsUrl": "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/setting-up-ides/",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.atlassian.com/v1/mcp/authv2"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "jira",
+        "confluence",
+        "issues",
+        "wiki",
+        "compass"
+      ],
+      "vendor": "Atlassian",
+      "official": true,
+      "featured": true
     },
     {
       "id": "supabase",
@@ -65,13 +158,31 @@
         "en": "Projects, tables, migrations and logs of your Supabase account. You sign in with your browser the first time.",
         "es": "Proyectos, tablas, migraciones y logs de tu cuenta de Supabase. La primera vez inicias sesión en el navegador."
       },
-      "icon": { "letter": "Sb", "color": "#3FCF8E" },
+      "icon": {
+        "letter": "Sb",
+        "color": "#3FCF8E"
+      },
       "docsUrl": "https://supabase.com/docs/guides/ai-tools/mcp",
       "auth": "oauth",
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp.supabase.com/mcp"],
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.supabase.com/mcp"
+      ],
       "env": {},
-      "fields": []
+      "fields": [],
+      "tags": [
+        "postgres",
+        "database",
+        "auth",
+        "storage",
+        "sql"
+      ],
+      "vendor": "Supabase",
+      "official": true,
+      "featured": true,
+      "transport": "remote"
     },
     {
       "id": "sentry",
@@ -81,29 +192,62 @@
         "en": "Errors, issues and releases from Sentry. You sign in with your browser the first time.",
         "es": "Errores, issues y releases de Sentry. La primera vez inicias sesión en el navegador."
       },
-      "icon": { "letter": "Se", "color": "#362d59" },
+      "icon": {
+        "letter": "Se",
+        "color": "#362d59"
+      },
       "docsUrl": "https://docs.sentry.io/product/sentry-mcp/",
       "auth": "oauth",
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp.sentry.dev/mcp"],
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.sentry.dev/mcp"
+      ],
       "env": {},
-      "fields": []
+      "fields": [],
+      "tags": [
+        "errors",
+        "monitoring",
+        "issues",
+        "releases"
+      ],
+      "vendor": "Sentry",
+      "official": true,
+      "featured": true,
+      "transport": "remote"
     },
     {
       "id": "playwright",
       "name": "Playwright",
-      "category": "web",
+      "category": "browser",
       "description": {
         "en": "A real browser your agents can drive: open pages, click, fill forms, take snapshots.",
         "es": "Un navegador real que tus agentes pueden manejar: abrir páginas, hacer clic, llenar formularios, tomar capturas."
       },
-      "icon": { "letter": "Pw", "color": "#2ead33" },
+      "icon": {
+        "letter": "Pw",
+        "color": "#2ead33"
+      },
       "docsUrl": "https://github.com/microsoft/playwright-mcp",
       "auth": "none",
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"],
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ],
       "env": {},
-      "fields": []
+      "fields": [],
+      "tags": [
+        "browser",
+        "testing",
+        "automation",
+        "scraping"
+      ],
+      "vendor": "Microsoft",
+      "official": true,
+      "featured": true,
+      "transport": "stdio"
     },
     {
       "id": "context7",
@@ -113,22 +257,140 @@
         "en": "Up-to-date, version-specific documentation for the libraries in your code.",
         "es": "Documentación actualizada y por versión de las librerías que usa tu código."
       },
-      "icon": { "letter": "C7", "color": "#00E9A3" },
+      "icon": {
+        "letter": "C7",
+        "color": "#00E9A3"
+      },
       "docsUrl": "https://github.com/upstash/context7",
       "auth": "token",
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp"],
-      "env": { "CONTEXT7_API_KEY": "{apiKey}" },
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ],
+      "env": {
+        "CONTEXT7_API_KEY": "{apiKey}"
+      },
       "fields": [
         {
           "key": "apiKey",
-          "label": { "en": "API key (optional, raises the rate limit)", "es": "Clave de API (opcional, sube el límite de uso)" },
+          "label": {
+            "en": "API key (optional, raises the rate limit)",
+            "es": "Clave de API (opcional, sube el límite de uso)"
+          },
           "kind": "secret",
           "required": false,
           "placeholder": "ctx7sk-…",
           "helpUrl": "https://context7.com/dashboard"
         }
-      ]
+      ],
+      "tags": [
+        "docs",
+        "libraries",
+        "api-reference"
+      ],
+      "vendor": "Upstash",
+      "official": true,
+      "featured": true,
+      "transport": "stdio"
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "category": "finance",
+      "description": {
+        "en": "Customers, payments, subscriptions, invoices and Stripe's docs. You sign in with your browser the first time.",
+        "es": "Clientes, pagos, suscripciones, facturas y la documentación de Stripe. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "St",
+        "color": "#635BFF"
+      },
+      "docsUrl": "https://docs.stripe.com/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.stripe.com"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "payments",
+        "billing",
+        "subscriptions",
+        "invoices"
+      ],
+      "vendor": "Stripe",
+      "official": true,
+      "featured": true
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "category": "design",
+      "description": {
+        "en": "Search, create and edit your Canva designs, and export them. You sign in with your browser the first time.",
+        "es": "Busca, crea y edita tus diseños de Canva, y expórtalos. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Ca",
+        "color": "#00C4CC"
+      },
+      "docsUrl": "https://www.canva.dev/docs/connect/canva-mcp-server-setup/",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.canva.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "design",
+        "presentations",
+        "social",
+        "export"
+      ],
+      "vendor": "Canva",
+      "official": true,
+      "featured": true
+    },
+    {
+      "id": "chrome-devtools",
+      "name": "Chrome DevTools",
+      "category": "browser",
+      "description": {
+        "en": "Drive and inspect a real Chrome: performance traces, network, console and screenshots.",
+        "es": "Maneja e inspecciona un Chrome real: trazas de rendimiento, red, consola y capturas."
+      },
+      "icon": {
+        "letter": "CD",
+        "color": "#4285F4"
+      },
+      "docsUrl": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "browser",
+        "debugging",
+        "performance",
+        "network"
+      ],
+      "vendor": "Google",
+      "official": true,
+      "featured": true
     },
     {
       "id": "fetch",
@@ -138,13 +400,26 @@
         "en": "Fetches web pages and turns them into markdown for your agents. Needs uv (uvx).",
         "es": "Descarga páginas web y las convierte en markdown para tus agentes. Necesita uv (uvx)."
       },
-      "icon": { "letter": "Fe", "color": "#0ea5e9" },
+      "icon": {
+        "letter": "Fe",
+        "color": "#0ea5e9"
+      },
       "docsUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
       "auth": "none",
       "command": "uvx",
-      "args": ["mcp-server-fetch"],
+      "args": [
+        "mcp-server-fetch"
+      ],
       "env": {},
-      "fields": []
+      "fields": [],
+      "tags": [
+        "http",
+        "markdown",
+        "scraping"
+      ],
+      "vendor": "MCP reference servers",
+      "official": false,
+      "transport": "stdio"
     },
     {
       "id": "postgres",
@@ -154,22 +429,42 @@
         "en": "Read-only SQL, schema and query health for a PostgreSQL database (Postgres MCP Pro). Needs uv (uvx).",
         "es": "SQL de solo lectura, esquema y salud de consultas de una base PostgreSQL (Postgres MCP Pro). Necesita uv (uvx)."
       },
-      "icon": { "letter": "Pg", "color": "#4169E1" },
+      "icon": {
+        "letter": "Pg",
+        "color": "#4169E1"
+      },
       "docsUrl": "https://github.com/crystaldba/postgres-mcp",
       "auth": "token",
       "command": "uvx",
-      "args": ["postgres-mcp", "--access-mode=restricted"],
-      "env": { "DATABASE_URI": "{databaseUri}" },
+      "args": [
+        "postgres-mcp",
+        "--access-mode=restricted"
+      ],
+      "env": {
+        "DATABASE_URI": "{databaseUri}"
+      },
       "fields": [
         {
           "key": "databaseUri",
-          "label": { "en": "Connection URI", "es": "URI de conexión" },
+          "label": {
+            "en": "Connection URI",
+            "es": "URI de conexión"
+          },
           "kind": "secret",
           "required": true,
           "placeholder": "postgresql://user:password@localhost:5432/db",
           "helpUrl": "https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING-URIS"
         }
-      ]
+      ],
+      "tags": [
+        "sql",
+        "database",
+        "postgres",
+        "read-only"
+      ],
+      "vendor": "Crystal DBA",
+      "official": false,
+      "transport": "stdio"
     },
     {
       "id": "filesystem",
@@ -179,20 +474,1793 @@
         "en": "Read and write files inside one folder you choose, and nothing outside it.",
         "es": "Lee y escribe archivos dentro de una carpeta que tú eliges, y nada fuera de ella."
       },
-      "icon": { "letter": "Fs", "color": "#d97706" },
+      "icon": {
+        "letter": "Fs",
+        "color": "#d97706"
+      },
       "docsUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
       "auth": "none",
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "{folder}"],
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "{folder}"
+      ],
       "env": {},
       "fields": [
         {
           "key": "folder",
-          "label": { "en": "Allowed folder", "es": "Carpeta permitida" },
+          "label": {
+            "en": "Allowed folder",
+            "es": "Carpeta permitida"
+          },
           "kind": "folder",
           "required": true,
           "placeholder": "C:\\Users\\…\\Projects"
         }
+      ],
+      "tags": [
+        "files",
+        "folders",
+        "local"
+      ],
+      "vendor": "MCP reference servers",
+      "official": false,
+      "transport": "stdio"
+    },
+    {
+      "id": "monday",
+      "name": "monday.com",
+      "category": "projects",
+      "description": {
+        "en": "Boards, items and updates from your monday.com workspace. You sign in with your browser the first time.",
+        "es": "Tableros, ítems y actualizaciones de tu espacio de monday.com. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Mo",
+        "color": "#FF3D57"
+      },
+      "docsUrl": "https://github.com/mondaycom/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.monday.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "boards",
+        "tasks",
+        "work-management"
+      ],
+      "vendor": "monday.com",
+      "official": true
+    },
+    {
+      "id": "clickup",
+      "name": "ClickUp",
+      "category": "projects",
+      "description": {
+        "en": "Tasks, lists, docs and time tracking in ClickUp. You sign in with your browser the first time.",
+        "es": "Tareas, listas, docs y registro de tiempo en ClickUp. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Cu",
+        "color": "#7B68EE"
+      },
+      "docsUrl": "https://developer.clickup.com/docs/connect-an-ai-assistant-to-clickups-mcp-server",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.clickup.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "tasks",
+        "docs",
+        "time-tracking"
+      ],
+      "vendor": "ClickUp",
+      "official": true
+    },
+    {
+      "id": "todoist",
+      "name": "Todoist",
+      "category": "productivity",
+      "description": {
+        "en": "Your Todoist tasks and projects: add, find, complete and plan. You sign in with your browser the first time.",
+        "es": "Tus tareas y proyectos de Todoist: agregar, buscar, completar y planificar. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Td",
+        "color": "#E44332"
+      },
+      "docsUrl": "https://github.com/Doist/todoist-ai",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://ai.todoist.net/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "tasks",
+        "todo",
+        "planning"
+      ],
+      "vendor": "Doist",
+      "official": true
+    },
+    {
+      "id": "zapier",
+      "name": "Zapier",
+      "category": "productivity",
+      "description": {
+        "en": "Thousands of apps through the actions you enable in Zapier MCP. You sign in with your browser the first time.",
+        "es": "Miles de apps a través de las acciones que activas en Zapier MCP. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Za",
+        "color": "#FF4F00"
+      },
+      "docsUrl": "https://zapier.com/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.zapier.com/api/v1/connect"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "automation",
+        "integrations",
+        "workflows"
+      ],
+      "vendor": "Zapier",
+      "official": true
+    },
+    {
+      "id": "intercom",
+      "name": "Intercom",
+      "category": "communication",
+      "description": {
+        "en": "Search conversations, tickets and contacts in Intercom (US workspaces). You sign in with your browser the first time.",
+        "es": "Busca conversaciones, tickets y contactos en Intercom (espacios de EE. UU.). La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Ic",
+        "color": "#1F8DED"
+      },
+      "docsUrl": "https://developers.intercom.com/docs/guides/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.intercom.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "support",
+        "customers",
+        "tickets",
+        "chat"
+      ],
+      "vendor": "Intercom",
+      "official": true
+    },
+    {
+      "id": "time",
+      "name": "Time",
+      "category": "productivity",
+      "description": {
+        "en": "Current time and time zone conversions, so agents stop guessing the date. Needs uv (uvx).",
+        "es": "Hora actual y conversión de zonas horarias, para que los agentes no adivinen la fecha. Necesita uv (uvx)."
+      },
+      "icon": {
+        "letter": "Ti",
+        "color": "#64748b"
+      },
+      "docsUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/time",
+      "auth": "none",
+      "command": "uvx",
+      "args": [
+        "mcp-server-time"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "time",
+        "timezone",
+        "date"
+      ],
+      "vendor": "MCP reference servers",
+      "official": false
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab",
+      "category": "code",
+      "description": {
+        "en": "Issues, merge requests and pipelines from GitLab.com through GitLab's MCP server. You sign in with your browser the first time.",
+        "es": "Issues, merge requests y pipelines de GitLab.com con el servidor MCP de GitLab. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "GL",
+        "color": "#FC6D26"
+      },
+      "docsUrl": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server/",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://gitlab.com/api/v4/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "git",
+        "merge-requests",
+        "issues",
+        "ci"
+      ],
+      "vendor": "GitLab",
+      "official": true
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "category": "code",
+      "description": {
+        "en": "Read and work with one local Git repository: status, diff, log, commit, branches. Needs uv (uvx).",
+        "es": "Lee y trabaja con un repositorio Git local: status, diff, log, commit, ramas. Necesita uv (uvx)."
+      },
+      "icon": {
+        "letter": "Gi",
+        "color": "#F03C2E"
+      },
+      "docsUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+      "auth": "none",
+      "command": "uvx",
+      "args": [
+        "mcp-server-git",
+        "--repository",
+        "{repository}"
+      ],
+      "env": {},
+      "fields": [
+        {
+          "key": "repository",
+          "label": {
+            "en": "Repository folder",
+            "es": "Carpeta del repositorio"
+          },
+          "kind": "folder",
+          "required": true,
+          "placeholder": "C:\\Users\\…\\my-repo"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "git",
+        "diff",
+        "commits",
+        "local"
+      ],
+      "vendor": "MCP reference servers",
+      "official": false
+    },
+    {
+      "id": "shopify-dev",
+      "name": "Shopify Dev",
+      "category": "code",
+      "description": {
+        "en": "Shopify's docs, GraphQL schemas and app tooling for building on Shopify. No account needed.",
+        "es": "Documentación, esquemas GraphQL y herramientas de Shopify para construir sobre Shopify. No necesita cuenta."
+      },
+      "icon": {
+        "letter": "Sh",
+        "color": "#7AB55C"
+      },
+      "docsUrl": "https://shopify.dev/docs/apps/build/devmcp",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@shopify/dev-mcp@latest"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "ecommerce",
+        "graphql",
+        "liquid",
+        "docs"
+      ],
+      "vendor": "Shopify",
+      "official": true
+    },
+    {
+      "id": "microsoft-learn",
+      "name": "Microsoft Learn",
+      "category": "docs",
+      "description": {
+        "en": "Official, up-to-date Microsoft and Azure documentation and code samples. No account needed.",
+        "es": "Documentación y ejemplos oficiales y al día de Microsoft y Azure. No necesita cuenta."
+      },
+      "icon": {
+        "letter": "ML",
+        "color": "#0078D4"
+      },
+      "docsUrl": "https://learn.microsoft.com/en-us/training/support/mcp",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://learn.microsoft.com/api/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "docs",
+        "azure",
+        "dotnet",
+        "windows"
+      ],
+      "vendor": "Microsoft",
+      "official": true
+    },
+    {
+      "id": "aws-knowledge",
+      "name": "AWS Knowledge",
+      "category": "docs",
+      "description": {
+        "en": "AWS documentation, API references and architecture guidance. No account needed.",
+        "es": "Documentación de AWS, referencias de API y guías de arquitectura. No necesita cuenta."
+      },
+      "icon": {
+        "letter": "AW",
+        "color": "#FF9900"
+      },
+      "docsUrl": "https://awslabs.github.io/mcp/servers/aws-knowledge-mcp-server",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://knowledge-mcp.global.api.aws"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "aws",
+        "docs",
+        "cloud"
+      ],
+      "vendor": "AWS",
+      "official": true
+    },
+    {
+      "id": "cloudflare-docs",
+      "name": "Cloudflare Docs",
+      "category": "docs",
+      "description": {
+        "en": "Search Cloudflare's developer documentation. No account needed.",
+        "es": "Busca en la documentación para desarrolladores de Cloudflare. No necesita cuenta."
+      },
+      "icon": {
+        "letter": "CF",
+        "color": "#F38020"
+      },
+      "docsUrl": "https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://docs.mcp.cloudflare.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "docs",
+        "workers",
+        "cloudflare"
+      ],
+      "vendor": "Cloudflare",
+      "official": true
+    },
+    {
+      "id": "deepwiki",
+      "name": "DeepWiki",
+      "category": "docs",
+      "description": {
+        "en": "Ask questions about any public GitHub repository and read its generated wiki. No account needed.",
+        "es": "Pregunta sobre cualquier repositorio público de GitHub y lee su wiki generada. No necesita cuenta."
+      },
+      "icon": {
+        "letter": "DW",
+        "color": "#3b82f6"
+      },
+      "docsUrl": "https://docs.devin.ai/work-with-devin/deepwiki-mcp",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.deepwiki.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "github",
+        "repos",
+        "wiki",
+        "code-understanding"
+      ],
+      "vendor": "Cognition",
+      "official": true
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "category": "docs",
+      "description": {
+        "en": "Read and edit the notes in your Obsidian vault. Needs the Local REST API plugin and uv (uvx).",
+        "es": "Lee y edita las notas de tu bóveda de Obsidian. Necesita el plugin Local REST API y uv (uvx)."
+      },
+      "icon": {
+        "letter": "Ob",
+        "color": "#7C3AED"
+      },
+      "docsUrl": "https://github.com/MarkusPfundstein/mcp-obsidian",
+      "auth": "token",
+      "command": "uvx",
+      "args": [
+        "mcp-obsidian"
+      ],
+      "env": {
+        "OBSIDIAN_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "Local REST API key",
+            "es": "Clave de Local REST API"
+          },
+          "kind": "secret",
+          "required": true,
+          "helpUrl": "https://github.com/coddingtonbear/obsidian-local-rest-api"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "notes",
+        "markdown",
+        "vault",
+        "pkm"
+      ],
+      "vendor": "Community",
+      "official": false
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "category": "data",
+      "description": {
+        "en": "Serverless Postgres projects, branches, migrations and SQL on Neon. You sign in with your browser the first time.",
+        "es": "Proyectos, ramas, migraciones y SQL de Postgres serverless en Neon. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Ne",
+        "color": "#34D59A"
+      },
+      "docsUrl": "https://neon.com/docs/ai/neon-mcp-server",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.neon.tech/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "postgres",
+        "sql",
+        "database",
+        "branches"
+      ],
+      "vendor": "Neon",
+      "official": true
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "data",
+      "description": {
+        "en": "Query collections, inspect schemas and indexes of a MongoDB database, read-only by default.",
+        "es": "Consulta colecciones e inspecciona esquemas e índices de una base MongoDB, en solo lectura por defecto."
+      },
+      "icon": {
+        "letter": "Mg",
+        "color": "#47A248"
+      },
+      "docsUrl": "https://github.com/mongodb-js/mongodb-mcp-server",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mongodb-mcp-server@latest",
+        "--readOnly"
+      ],
+      "env": {
+        "MDB_MCP_CONNECTION_STRING": "{connectionString}"
+      },
+      "fields": [
+        {
+          "key": "connectionString",
+          "label": {
+            "en": "Connection string",
+            "es": "Cadena de conexión"
+          },
+          "kind": "secret",
+          "required": true,
+          "placeholder": "mongodb+srv://user:password@cluster.mongodb.net/db",
+          "helpUrl": "https://www.mongodb.com/docs/manual/reference/connection-string/"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "nosql",
+        "database",
+        "atlas",
+        "read-only"
+      ],
+      "vendor": "MongoDB",
+      "official": true
+    },
+    {
+      "id": "planetscale",
+      "name": "PlanetScale",
+      "category": "data",
+      "description": {
+        "en": "Databases, branches, schema and query insights on PlanetScale. You sign in with your browser the first time.",
+        "es": "Bases de datos, ramas, esquema y análisis de consultas en PlanetScale. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "PS",
+        "color": "#000000"
+      },
+      "docsUrl": "https://planetscale.com/docs/connect/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.pscale.dev/mcp/planetscale"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "mysql",
+        "postgres",
+        "database",
+        "branches"
+      ],
+      "vendor": "PlanetScale",
+      "official": true
+    },
+    {
+      "id": "prisma",
+      "name": "Prisma Postgres",
+      "category": "data",
+      "description": {
+        "en": "Create and manage Prisma Postgres databases, backups and connection strings. You sign in with your browser the first time.",
+        "es": "Crea y administra bases Prisma Postgres, respaldos y cadenas de conexión. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Pr",
+        "color": "#2D3748"
+      },
+      "docsUrl": "https://www.prisma.io/docs/postgres/integrations/mcp-server",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.prisma.io/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "postgres",
+        "orm",
+        "database"
+      ],
+      "vendor": "Prisma",
+      "official": true
+    },
+    {
+      "id": "airtable",
+      "name": "Airtable",
+      "category": "data",
+      "description": {
+        "en": "Bases, tables and records in your Airtable workspace. You sign in with your browser the first time.",
+        "es": "Bases, tablas y registros de tu espacio de Airtable. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Ai",
+        "color": "#18BFFF"
+      },
+      "docsUrl": "https://support.airtable.com/docs/using-the-airtable-mcp-server",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.airtable.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "spreadsheet",
+        "records",
+        "no-code"
+      ],
+      "vendor": "Airtable",
+      "official": true
+    },
+    {
+      "id": "posthog",
+      "name": "PostHog",
+      "category": "data",
+      "description": {
+        "en": "Product analytics, feature flags, experiments and errors from PostHog. You sign in with your browser the first time.",
+        "es": "Analítica de producto, feature flags, experimentos y errores de PostHog. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "PH",
+        "color": "#F54E00"
+      },
+      "docsUrl": "https://posthog.com/docs/model-context-protocol",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.posthog.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "analytics",
+        "feature-flags",
+        "experiments",
+        "insights"
+      ],
+      "vendor": "PostHog",
+      "official": true
+    },
+    {
+      "id": "bigquery",
+      "name": "BigQuery",
+      "category": "data",
+      "description": {
+        "en": "Run SQL and explore datasets in Google BigQuery (MCP Toolbox for Databases). Uses your gcloud login.",
+        "es": "Ejecuta SQL y explora datasets en Google BigQuery (MCP Toolbox for Databases). Usa tu sesión de gcloud."
+      },
+      "icon": {
+        "letter": "BQ",
+        "color": "#669DF6"
+      },
+      "docsUrl": "https://mcp-toolbox.dev/documentation/configuration/prebuilt-configs/",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@toolbox-sdk/server",
+        "--prebuilt",
+        "bigquery",
+        "--stdio"
+      ],
+      "env": {
+        "BIGQUERY_PROJECT": "{project}"
+      },
+      "fields": [
+        {
+          "key": "project",
+          "label": {
+            "en": "Google Cloud project ID",
+            "es": "ID del proyecto de Google Cloud"
+          },
+          "kind": "text",
+          "required": true,
+          "placeholder": "my-project-123"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "sql",
+        "warehouse",
+        "google-cloud",
+        "analytics"
+      ],
+      "vendor": "Google",
+      "official": true
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "finance",
+      "description": {
+        "en": "Invoices, orders, payments, disputes and reports in PayPal. You sign in with your browser the first time.",
+        "es": "Facturas, órdenes, pagos, disputas y reportes en PayPal. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "PP",
+        "color": "#002991"
+      },
+      "docsUrl": "https://developer.paypal.com/tools/mcp-server/",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.paypal.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "payments",
+        "invoices",
+        "orders"
+      ],
+      "vendor": "PayPal",
+      "official": true
+    },
+    {
+      "id": "square",
+      "name": "Square",
+      "category": "finance",
+      "description": {
+        "en": "Payments, orders, catalog, customers and inventory in Square. You sign in with your browser the first time.",
+        "es": "Pagos, órdenes, catálogo, clientes e inventario en Square. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Sq",
+        "color": "#3E4348"
+      },
+      "docsUrl": "https://developer.squareup.com/docs/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.squareup.com/sse"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "payments",
+        "pos",
+        "commerce",
+        "inventory"
+      ],
+      "vendor": "Square",
+      "official": true
+    },
+    {
+      "id": "mercadopago",
+      "name": "Mercado Pago",
+      "category": "finance",
+      "description": {
+        "en": "Mercado Pago's docs, your applications, webhooks and integration quality checks. You sign in with your browser the first time.",
+        "es": "La documentación de Mercado Pago, tus aplicaciones, webhooks y la medición de calidad de tu integración. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "MP",
+        "color": "#00B1EA"
+      },
+      "docsUrl": "https://www.mercadopago.com.mx/developers/es/docs/mcp-server/overview",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.mercadopago.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "payments",
+        "latam",
+        "checkout",
+        "webhooks"
+      ],
+      "vendor": "Mercado Pago",
+      "official": true
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare Workers",
+      "category": "cloud",
+      "description": {
+        "en": "Workers, KV, R2, D1 and Hyperdrive in your Cloudflare account. You sign in with your browser the first time.",
+        "es": "Workers, KV, R2, D1 e Hyperdrive de tu cuenta de Cloudflare. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "CF",
+        "color": "#F38020"
+      },
+      "docsUrl": "https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://bindings.mcp.cloudflare.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "workers",
+        "serverless",
+        "kv",
+        "r2",
+        "d1"
+      ],
+      "vendor": "Cloudflare",
+      "official": true
+    },
+    {
+      "id": "netlify",
+      "name": "Netlify",
+      "category": "cloud",
+      "description": {
+        "en": "Create, deploy and manage Netlify sites. Uses your Netlify CLI login, or a token.",
+        "es": "Crea, despliega y administra sitios de Netlify. Usa tu sesión de la CLI de Netlify, o un token."
+      },
+      "icon": {
+        "letter": "Nf",
+        "color": "#00C7B7"
+      },
+      "docsUrl": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@netlify/mcp"
+      ],
+      "env": {
+        "NETLIFY_PERSONAL_ACCESS_TOKEN": "{token}"
+      },
+      "fields": [
+        {
+          "key": "token",
+          "label": {
+            "en": "Personal access token (optional)",
+            "es": "Token de acceso personal (opcional)"
+          },
+          "kind": "secret",
+          "required": false,
+          "helpUrl": "https://app.netlify.com/user/applications#personal-access-tokens"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "deploy",
+        "hosting",
+        "jamstack"
+      ],
+      "vendor": "Netlify",
+      "official": true
+    },
+    {
+      "id": "render",
+      "name": "Render",
+      "category": "cloud",
+      "description": {
+        "en": "Services, deploys, logs, metrics and Postgres on Render.",
+        "es": "Servicios, despliegues, logs, métricas y Postgres en Render."
+      },
+      "icon": {
+        "letter": "Re",
+        "color": "#000000"
+      },
+      "docsUrl": "https://render.com/docs/mcp-server",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.render.com/mcp",
+        "--header",
+        "Authorization:${VELOX_RENDER_AUTH_HEADER}"
+      ],
+      "env": {
+        "VELOX_RENDER_AUTH_HEADER": "Bearer {apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "API key",
+            "es": "Clave de API"
+          },
+          "kind": "secret",
+          "required": true,
+          "placeholder": "rnd_…",
+          "helpUrl": "https://dashboard.render.com/u/settings#api-keys"
+        }
+      ],
+      "transport": "remote",
+      "tags": [
+        "deploy",
+        "hosting",
+        "logs",
+        "postgres"
+      ],
+      "vendor": "Render",
+      "official": true
+    },
+    {
+      "id": "heroku",
+      "name": "Heroku",
+      "category": "cloud",
+      "description": {
+        "en": "Apps, dynos, add-ons, logs and pipelines on Heroku.",
+        "es": "Apps, dynos, add-ons, logs y pipelines en Heroku."
+      },
+      "icon": {
+        "letter": "He",
+        "color": "#430098"
+      },
+      "docsUrl": "https://devcenter.heroku.com/articles/heroku-mcp-server",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@heroku/mcp-server"
+      ],
+      "env": {
+        "HEROKU_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "Heroku API key",
+            "es": "Clave de API de Heroku"
+          },
+          "kind": "secret",
+          "required": true,
+          "helpUrl": "https://dashboard.heroku.com/account"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "deploy",
+        "hosting",
+        "dynos",
+        "logs"
+      ],
+      "vendor": "Heroku",
+      "official": true
+    },
+    {
+      "id": "azure",
+      "name": "Azure",
+      "category": "cloud",
+      "description": {
+        "en": "Storage, Cosmos DB, App Service, Monitor and more in Azure. Uses your Azure CLI login.",
+        "es": "Storage, Cosmos DB, App Service, Monitor y más en Azure. Usa tu sesión de la CLI de Azure."
+      },
+      "icon": {
+        "letter": "Az",
+        "color": "#0078D4"
+      },
+      "docsUrl": "https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@azure/mcp@latest",
+        "server",
+        "start"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "azure",
+        "cloud",
+        "storage",
+        "monitor"
+      ],
+      "vendor": "Microsoft",
+      "official": true
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "category": "cloud",
+      "description": {
+        "en": "Firestore, Auth, Hosting, rules and projects in Firebase. Uses your Firebase CLI login.",
+        "es": "Firestore, Auth, Hosting, reglas y proyectos de Firebase. Usa tu sesión de la CLI de Firebase."
+      },
+      "icon": {
+        "letter": "Fb",
+        "color": "#DD2C00"
+      },
+      "docsUrl": "https://firebase.google.com/docs/ai-assistance/mcp-server",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "firebase-tools@latest",
+        "mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "firestore",
+        "auth",
+        "hosting",
+        "google"
+      ],
+      "vendor": "Google",
+      "official": true
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes",
+      "category": "cloud",
+      "description": {
+        "en": "Pods, deployments, logs and resources of the clusters in your kubeconfig.",
+        "es": "Pods, deployments, logs y recursos de los clústeres de tu kubeconfig."
+      },
+      "icon": {
+        "letter": "K8",
+        "color": "#326CE5"
+      },
+      "docsUrl": "https://github.com/containers/kubernetes-mcp-server",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "kubernetes-mcp-server@latest"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "k8s",
+        "containers",
+        "openshift",
+        "helm"
+      ],
+      "vendor": "Red Hat (containers)",
+      "official": false
+    },
+    {
+      "id": "figma",
+      "name": "Figma (desktop)",
+      "category": "design",
+      "description": {
+        "en": "Design context from the Figma desktop app: frames, variables, components and code. Turn on the MCP server in Dev Mode first.",
+        "es": "Contexto de diseño desde la app de escritorio de Figma: frames, variables, componentes y código. Primero activa el servidor MCP en Dev Mode."
+      },
+      "icon": {
+        "letter": "Fi",
+        "color": "#F24E1E"
+      },
+      "docsUrl": "https://developers.figma.com/docs/figma-mcp-server/local-server-installation/",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:3845/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "design",
+        "dev-mode",
+        "components",
+        "ui"
+      ],
+      "vendor": "Figma",
+      "official": true
+    },
+    {
+      "id": "miro",
+      "name": "Miro",
+      "category": "design",
+      "description": {
+        "en": "Read and create content on your Miro boards: diagrams, notes and docs. You sign in with your browser the first time.",
+        "es": "Lee y crea contenido en tus tableros de Miro: diagramas, notas y documentos. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Mi",
+        "color": "#FFD02F"
+      },
+      "docsUrl": "https://developers.miro.com/docs/miro-mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.miro.com/"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "whiteboard",
+        "diagrams",
+        "brainstorm"
+      ],
+      "vendor": "Miro",
+      "official": true
+    },
+    {
+      "id": "webflow",
+      "name": "Webflow",
+      "category": "design",
+      "description": {
+        "en": "Sites, pages, CMS collections and components in Webflow. You sign in with your browser the first time.",
+        "es": "Sitios, páginas, colecciones del CMS y componentes en Webflow. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Wf",
+        "color": "#146EF5"
+      },
+      "docsUrl": "https://developers.webflow.com/mcp/reference/overview",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.webflow.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "website",
+        "cms",
+        "no-code"
+      ],
+      "vendor": "Webflow",
+      "official": true
+    },
+    {
+      "id": "wix",
+      "name": "Wix",
+      "category": "web",
+      "description": {
+        "en": "Build and manage Wix sites, stores, bookings and the Wix APIs. You sign in with your browser the first time.",
+        "es": "Construye y administra sitios, tiendas y reservas de Wix, y sus APIs. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Wx",
+        "color": "#0C6EFC"
+      },
+      "docsUrl": "https://dev.wix.com/docs/sdk/articles/use-the-wix-mcp/about-the-wix-mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.wix.com/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "website",
+        "ecommerce",
+        "cms"
+      ],
+      "vendor": "Wix",
+      "official": true
+    },
+    {
+      "id": "exa",
+      "name": "Exa",
+      "category": "search",
+      "description": {
+        "en": "Web, code and company search built for AI agents. Works without an account (rate limited).",
+        "es": "Búsqueda web, de código y de empresas hecha para agentes. Funciona sin cuenta (con límite de uso)."
+      },
+      "icon": {
+        "letter": "Ex",
+        "color": "#1F40ED"
+      },
+      "docsUrl": "https://docs.exa.ai/reference/exa-mcp",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.exa.ai/mcp"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "search",
+        "web",
+        "research",
+        "code-search"
+      ],
+      "vendor": "Exa",
+      "official": true
+    },
+    {
+      "id": "brave-search",
+      "name": "Brave Search",
+      "category": "search",
+      "description": {
+        "en": "Web, news, image and local search from Brave's independent index.",
+        "es": "Búsqueda web, de noticias, imágenes y lugares con el índice independiente de Brave."
+      },
+      "icon": {
+        "letter": "Br",
+        "color": "#FB542B"
+      },
+      "docsUrl": "https://github.com/brave/brave-search-mcp-server",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@brave/brave-search-mcp-server"
+      ],
+      "env": {
+        "BRAVE_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "API key",
+            "es": "Clave de API"
+          },
+          "kind": "secret",
+          "required": true,
+          "helpUrl": "https://api-dashboard.search.brave.com/app/keys"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "search",
+        "web",
+        "news"
+      ],
+      "vendor": "Brave",
+      "official": true
+    },
+    {
+      "id": "tavily",
+      "name": "Tavily",
+      "category": "search",
+      "description": {
+        "en": "Search, extract, map and crawl the web with Tavily.",
+        "es": "Busca, extrae, mapea y recorre la web con Tavily."
+      },
+      "icon": {
+        "letter": "Tv",
+        "color": "#2563eb"
+      },
+      "docsUrl": "https://docs.tavily.com/documentation/mcp",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "tavily-mcp@latest"
+      ],
+      "env": {
+        "TAVILY_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "API key",
+            "es": "Clave de API"
+          },
+          "kind": "secret",
+          "required": true,
+          "placeholder": "tvly-…",
+          "helpUrl": "https://app.tavily.com/home"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "search",
+        "extract",
+        "crawl",
+        "research"
+      ],
+      "vendor": "Tavily",
+      "official": true
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "category": "search",
+      "description": {
+        "en": "Answers with sources, deep research and reasoning from Perplexity's Sonar models.",
+        "es": "Respuestas con fuentes, investigación profunda y razonamiento con los modelos Sonar de Perplexity."
+      },
+      "icon": {
+        "letter": "Px",
+        "color": "#1FB8CD"
+      },
+      "docsUrl": "https://docs.perplexity.ai/guides/mcp-server",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@perplexity-ai/mcp-server"
+      ],
+      "env": {
+        "PERPLEXITY_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "API key",
+            "es": "Clave de API"
+          },
+          "kind": "secret",
+          "required": true,
+          "placeholder": "pplx-…",
+          "helpUrl": "https://www.perplexity.ai/account/api/keys"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "search",
+        "research",
+        "answers"
+      ],
+      "vendor": "Perplexity",
+      "official": true
+    },
+    {
+      "id": "grep",
+      "name": "Grep (GitHub code)",
+      "category": "search",
+      "description": {
+        "en": "Search real code across a million public GitHub repositories. No account needed.",
+        "es": "Busca código real en un millón de repositorios públicos de GitHub. No necesita cuenta."
+      },
+      "icon": {
+        "letter": "Gr",
+        "color": "#64748b"
+      },
+      "docsUrl": "https://vercel.com/blog/grep-a-million-github-repositories-via-mcp",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.grep.app"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "code-search",
+        "github",
+        "examples"
+      ],
+      "vendor": "Vercel",
+      "official": true
+    },
+    {
+      "id": "firecrawl",
+      "name": "Firecrawl",
+      "category": "web",
+      "description": {
+        "en": "Scrape, crawl, map and extract structured data from websites.",
+        "es": "Extrae, recorre y mapea sitios web y saca datos estructurados de ellos."
+      },
+      "icon": {
+        "letter": "FC",
+        "color": "#FA5D19"
+      },
+      "docsUrl": "https://docs.firecrawl.dev/mcp-server",
+      "auth": "token",
+      "command": "npx",
+      "args": [
+        "-y",
+        "firecrawl-mcp"
+      ],
+      "env": {
+        "FIRECRAWL_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "API key",
+            "es": "Clave de API"
+          },
+          "kind": "secret",
+          "required": true,
+          "placeholder": "fc-…",
+          "helpUrl": "https://www.firecrawl.dev/app/api-keys"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "scraping",
+        "crawl",
+        "extract",
+        "markdown"
+      ],
+      "vendor": "Firecrawl",
+      "official": true
+    },
+    {
+      "id": "apify",
+      "name": "Apify",
+      "category": "web",
+      "description": {
+        "en": "Thousands of ready-made scrapers and automations (Actors) from Apify Store. You sign in with your browser the first time.",
+        "es": "Miles de scrapers y automatizaciones listos (Actors) de Apify Store. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "Ap",
+        "color": "#97D700"
+      },
+      "docsUrl": "https://docs.apify.com/platform/integrations/mcp",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.apify.com/"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "scraping",
+        "automation",
+        "actors",
+        "data"
+      ],
+      "vendor": "Apify",
+      "official": true
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "category": "ai",
+      "description": {
+        "en": "Search models, datasets, Spaces and papers on the Hugging Face Hub. You sign in with your browser the first time.",
+        "es": "Busca modelos, datasets, Spaces y papers en el Hub de Hugging Face. La primera vez inicias sesión en el navegador."
+      },
+      "icon": {
+        "letter": "HF",
+        "color": "#FF9D00"
+      },
+      "docsUrl": "https://huggingface.co/docs/hub/hf-mcp-server",
+      "auth": "oauth",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://huggingface.co/mcp?login"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "remote",
+      "tags": [
+        "models",
+        "datasets",
+        "spaces",
+        "papers"
+      ],
+      "vendor": "Hugging Face",
+      "official": true
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "category": "ai",
+      "description": {
+        "en": "Text to speech, voice cloning, transcription and sound effects. Needs uv (uvx).",
+        "es": "Texto a voz, clonación de voz, transcripción y efectos de sonido. Necesita uv (uvx)."
+      },
+      "icon": {
+        "letter": "11",
+        "color": "#000000"
+      },
+      "docsUrl": "https://github.com/elevenlabs/elevenlabs-mcp",
+      "auth": "token",
+      "command": "uvx",
+      "args": [
+        "elevenlabs-mcp"
+      ],
+      "env": {
+        "ELEVENLABS_API_KEY": "{apiKey}"
+      },
+      "fields": [
+        {
+          "key": "apiKey",
+          "label": {
+            "en": "API key",
+            "es": "Clave de API"
+          },
+          "kind": "secret",
+          "required": true,
+          "placeholder": "sk_…",
+          "helpUrl": "https://elevenlabs.io/app/settings/api-keys"
+        }
+      ],
+      "transport": "stdio",
+      "tags": [
+        "voice",
+        "tts",
+        "audio",
+        "transcription"
+      ],
+      "vendor": "ElevenLabs",
+      "official": true
+    },
+    {
+      "id": "memory",
+      "name": "Memory",
+      "category": "ai",
+      "description": {
+        "en": "A local knowledge graph your agents use to remember people, projects and facts between sessions.",
+        "es": "Un grafo de conocimiento local para que tus agentes recuerden personas, proyectos y datos entre sesiones."
+      },
+      "icon": {
+        "letter": "Me",
+        "color": "#8b5cf6"
+      },
+      "docsUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "memory",
+        "knowledge-graph",
+        "local"
+      ],
+      "vendor": "MCP reference servers",
+      "official": false
+    },
+    {
+      "id": "sequential-thinking",
+      "name": "Sequential Thinking",
+      "category": "ai",
+      "description": {
+        "en": "A structured, step-by-step thinking tool for hard problems: revise and branch thoughts.",
+        "es": "Una herramienta para pensar paso a paso en problemas difíciles: revisar y ramificar ideas."
+      },
+      "icon": {
+        "letter": "ST",
+        "color": "#8b5cf6"
+      },
+      "docsUrl": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
+      "auth": "none",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ],
+      "env": {},
+      "fields": [],
+      "transport": "stdio",
+      "tags": [
+        "reasoning",
+        "planning",
+        "thinking"
+      ],
+      "vendor": "MCP reference servers",
+      "official": false
+    }
+  ],
+  "packs": [
+    {
+      "id": "web-dev",
+      "name": {
+        "en": "Web development",
+        "es": "Desarrollo web"
+      },
+      "description": {
+        "en": "Code, a real browser, live docs and deploys.",
+        "es": "Código, un navegador real, documentación al día y despliegues."
+      },
+      "connectorIds": [
+        "github",
+        "playwright",
+        "chrome-devtools",
+        "context7",
+        "netlify",
+        "cloudflare",
+        "sentry"
+      ]
+    },
+    {
+      "id": "data",
+      "name": {
+        "en": "Data",
+        "es": "Datos"
+      },
+      "description": {
+        "en": "Your databases and analytics, read-only where possible.",
+        "es": "Tus bases de datos y tu analítica, en solo lectura cuando se puede."
+      },
+      "connectorIds": [
+        "supabase",
+        "postgres",
+        "neon",
+        "mongodb",
+        "bigquery",
+        "posthog",
+        "airtable"
+      ]
+    },
+    {
+      "id": "product",
+      "name": {
+        "en": "Product and planning",
+        "es": "Producto y gestión"
+      },
+      "description": {
+        "en": "Issues, roadmaps, docs and tasks where your team plans.",
+        "es": "Issues, roadmaps, documentos y tareas donde tu equipo planifica."
+      },
+      "connectorIds": [
+        "linear",
+        "atlassian",
+        "notion",
+        "monday",
+        "clickup",
+        "todoist"
+      ]
+    },
+    {
+      "id": "research",
+      "name": {
+        "en": "Web research",
+        "es": "Investigación web"
+      },
+      "description": {
+        "en": "Search engines, page readers and scrapers for agents.",
+        "es": "Buscadores, lectores de páginas y scrapers para tus agentes."
+      },
+      "connectorIds": [
+        "exa",
+        "brave-search",
+        "tavily",
+        "perplexity",
+        "firecrawl",
+        "fetch",
+        "deepwiki"
+      ]
+    },
+    {
+      "id": "design",
+      "name": {
+        "en": "Design",
+        "es": "Diseño"
+      },
+      "description": {
+        "en": "From the design file to the site.",
+        "es": "Del archivo de diseño al sitio."
+      },
+      "connectorIds": [
+        "figma",
+        "canva",
+        "miro",
+        "webflow"
+      ]
+    },
+    {
+      "id": "devops",
+      "name": {
+        "en": "DevOps and cloud",
+        "es": "DevOps y nube"
+      },
+      "description": {
+        "en": "Clouds, clusters, deploys and errors.",
+        "es": "Nubes, clústeres, despliegues y errores."
+      },
+      "connectorIds": [
+        "cloudflare",
+        "aws-knowledge",
+        "azure",
+        "kubernetes",
+        "render",
+        "heroku",
+        "sentry"
+      ]
+    },
+    {
+      "id": "payments",
+      "name": {
+        "en": "Payments",
+        "es": "Pagos"
+      },
+      "description": {
+        "en": "Payments, invoices and checkouts, including Latin America.",
+        "es": "Pagos, facturas y checkouts, incluida Latinoamérica."
+      },
+      "connectorIds": [
+        "stripe",
+        "mercadopago",
+        "paypal",
+        "square"
+      ]
+    },
+    {
+      "id": "agent-boost",
+      "name": {
+        "en": "Smarter agents",
+        "es": "Agentes más capaces"
+      },
+      "description": {
+        "en": "Memory, step-by-step thinking, up-to-date docs and the real date.",
+        "es": "Memoria, pensamiento paso a paso, documentación al día y la fecha real."
+      },
+      "connectorIds": [
+        "memory",
+        "sequential-thinking",
+        "context7",
+        "time"
       ]
     }
   ]
