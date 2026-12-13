@@ -152,7 +152,7 @@ export const SpawnInbox = memo(function SpawnInbox({
   return (
     <div
       aria-live="polite"
-      className={`fixed bottom-4 z-[61] flex flex-col gap-2.5 w-[392px] max-w-[calc(100vw-2rem)] pointer-events-none ${
+      className={`fixed bottom-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[392px] max-w-[calc(100vw-2rem)] pointer-events-none ${
         offsetForTasks ? "right-[396px]" : "right-4"
       }`}
     >

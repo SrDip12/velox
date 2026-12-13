@@ -54,6 +54,26 @@
 
   /* Focus ring */
   --velox-focus-ring: color-mix(in srgb, var(--velox-accent) 72%, transparent);
+
+  /* Stacking scale: use `z-[var(--velox-z-*)]`, never raw z-50 / z-[61].
+   * Floating inboxes sit BELOW modals so an open dialog is never covered. */
+  --velox-z-raised: 10; /* sticky headers, drop indicators inside a pane */
+  --velox-z-panel: 30; /* docked side panels / drawers (changes, MCP) */
+  --velox-z-toast: 40; /* toasts, floating inboxes (spawn, tasks) */
+  --velox-z-modal: 50; /* modal dialogs + their backdrop */
+  --velox-z-popover: 60; /* popovers / dropdowns opened from a modal or the title bar */
+  --velox-z-menu: 70; /* context menus, tooltips: always on top */
+
+  /* Shared control sizes (IconButton / Badge primitives) */
+  --velox-control-md: 28px;
+  --velox-control-sm: 24px;
+  --velox-modal-header-pad: 14px 20px;
+}
+
+/* Thin themed scrollbars everywhere; the corner where both bars meet stays transparent
+ * (otherwise Chromium paints a white square in dark themes). */
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 [data-color-mode="light"] {
