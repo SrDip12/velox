@@ -193,6 +193,13 @@ pub fn run() {
             commands::connectors::remove_custom_connector,
             commands::connectors::list_import_candidates,
             commands::connectors::import_claude_mcp,
+            // == Lane Q ==
+            commands::connectors::list_connector_tools,
+            commands::connectors::call_connector_tool,
+            commands::connectors::connector_logs,
+            commands::connectors::restart_connector,
+            commands::connectors::search_connector_registry,
+            commands::connectors::add_registry_connector,
             commands::spotify::spotify_state,
             commands::spotify::spotify_login,
             commands::spotify::spotify_cancel_login,

@@ -1,3 +1,4 @@
+use crate::connectors::runtime::BackendStats; // == Lane Q ==
 use crate::domain::config::velox_config_dir;
 use crate::domain::error::{VeloxError, VeloxResult};
 use crate::domain::session::McpBackendStatus;
@@ -133,6 +134,10 @@ pub(crate) struct SpawnedTransport {
     pub child: Option<Child>,
     pub job: Option<Arc<ProcessJobObject>>,
     pub pid: Option<u32>,
+    // == Lane Q == stderr goes to the connector log; `secrets` are the values the process got,
+    // so the log can redact them.
+    pub stderr: Option<BoxedReader>,
+    pub secrets: Vec<String>,
 }
 
 pub(crate) type SpawnFn = Arc<dyn Fn() -> VeloxResult<SpawnedTransport> + Send + Sync>;
@@ -429,6 +434,8 @@ pub struct StdioMcpBackend {
     /// Serializes spawning and the `initialize` handshake. Never held while a request waits.
     start_lock: AsyncMutex<()>,
     spawner: SpawnFn,
+    // == Lane Q == call counters, health and logs (atomics on the hot path).
+    stats: Arc<BackendStats>,
 }
 
 impl StdioMcpBackend {
@@ -476,11 +483,28 @@ impl StdioMcpBackend {
             })),
             start_lock: AsyncMutex::new(()),
             spawner,
+            stats: Arc::new(BackendStats::new()),
         }
     }
 
     pub fn config(&self) -> &McpBackendConfig {
         &self.config
+    }
+
+    // == Lane Q ==
+    /// Shares `stats` (kept by backend name in `connectors::runtime`) with this backend.
+    pub(crate) fn with_stats(mut self, stats: Arc<BackendStats>) -> Self {
+        self.stats = stats;
+        self
+    }
+
+    pub fn stats(&self) -> &Arc<BackendStats> {
+        &self.stats
+    }
+
+    /// Starts the process (and its `initialize`) now instead of on the next request.
+    pub async fn wake(&self) -> VeloxResult<()> {
+        self.ensure_ready(None).await.map(|_| ())
     }
 
     /// Drops the connection if its process died while idle (cheap, never blocks).
@@ -499,6 +523,7 @@ impl StdioMcpBackend {
                 "Detected crashed MCP backend; clearing stale process state"
             );
             dead.shutdown();
+            self.stats.process_stopped("The process exited on its own"); // == Lane Q ==
         }
     }
 
@@ -514,7 +539,7 @@ impl StdioMcpBackend {
 
     /// Removes `conn` if it is still the current connection, then stops it.
     fn discard_connection(&self, conn: &Arc<Connection>) {
-        {
+        let was_current = {
             let mut meta = self.meta.lock().unwrap_or_else(|e| e.into_inner());
             if meta
                 .conn
@@ -522,9 +547,15 @@ impl StdioMcpBackend {
                 .is_some_and(|current| Arc::ptr_eq(current, conn))
             {
                 meta.conn = None;
+                true
+            } else {
+                false
             }
-        }
+        };
         conn.shutdown();
+        if was_current {
+            self.stats.process_stopped("Stopped after the connection broke"); // == Lane Q ==
+        }
     }
 
     pub fn pid(&self) -> Option<u32> {
@@ -582,6 +613,7 @@ impl StdioMcpBackend {
         if let Some(conn) = victim {
             tracing::info!(backend = %self.name, pid = ?conn.pid, "Scaling MCP backend to zero");
             conn.shutdown();
+            self.stats.process_stopped("Stopped"); // == Lane Q ==
         }
     }
 
@@ -609,12 +641,32 @@ impl StdioMcpBackend {
         if let Some(conn) = victim {
             tracing::info!(backend = %self.name, pid = ?conn.pid, "Scaling idle MCP backend to zero");
             conn.shutdown();
+            self.stats.process_stopped("Stopped after being idle (starts again on the next call)"); // == Lane Q ==
         }
         true
     }
 
     /// Handle a single JSON-RPC 2.0 message from one gateway client.
     pub async fn handle_jsonrpc(&self, body: Value) -> VeloxResult<Option<Value>> {
+        // == Lane Q == count agents' tool calls (atomics only, no lock on success).
+        let is_tool_call = body.get("method").and_then(Value::as_str) == Some("tools/call")
+            && body.get("id").is_some_and(|id| !id.is_null());
+        if !is_tool_call {
+            return self.forward_jsonrpc(body).await;
+        }
+        let started = Instant::now();
+        let result = self.forward_jsonrpc(body).await;
+        let latency_ms = started.elapsed().as_millis() as u64;
+        let error = match &result {
+            Ok(Some(response)) => crate::connectors::tools::call_error(response),
+            Ok(None) => None,
+            Err(err) => Some(err.to_string()),
+        };
+        self.stats.record_call(latency_ms, error.as_deref());
+        result
+    }
+
+    async fn forward_jsonrpc(&self, body: Value) -> VeloxResult<Option<Value>> {
         let req_id = body.get("id").filter(|id| !id.is_null()).cloned();
         let method = body
             .get("method")
@@ -714,7 +766,22 @@ impl StdioMcpBackend {
         let conn = match self.live_connection() {
             Some(conn) => conn,
             None => {
-                let transport = (self.spawner)()?;
+                // == Lane Q == lifecycle + stderr into the connector log.
+                let mut transport = match (self.spawner)() {
+                    Ok(t) => t,
+                    Err(err) => {
+                        self.stats.start_failed(&err.to_string());
+                        return Err(err);
+                    }
+                };
+                self.stats
+                    .process_started(transport.pid, std::mem::take(&mut transport.secrets));
+                if let Some(stderr) = transport.stderr.take() {
+                    tokio::spawn(crate::connectors::runtime::pump_stderr(
+                        Arc::clone(&self.stats),
+                        stderr,
+                    ));
+                }
                 let conn = Connection::start(transport, self.notification_hook());
                 tracing::info!(backend = %self.name, pid = ?conn.pid, "Woke on-demand stdio MCP backend");
                 self.meta.lock().unwrap_or_else(|e| e.into_inner()).conn = Some(Arc::clone(&conn));
@@ -737,20 +804,26 @@ impl StdioMcpBackend {
             Err(err) => {
                 // A process that cannot finish its handshake is useless to every client.
                 self.discard_connection(&conn);
-                return Err(err.into());
+                let err: VeloxError = err.into();
+                self.stats.start_failed(&format!("initialize failed: {err}")); // == Lane Q ==
+                return Err(err);
             }
         };
         if let Some(error) = response.get("error") {
             self.discard_connection(&conn);
-            return Err(VeloxError::Mcp(format!(
+            let err = VeloxError::Mcp(format!(
                 "MCP backend {} rejected initialize: {error}",
                 self.name
-            )));
+            ));
+            self.stats.start_failed(&err.to_string()); // == Lane Q ==
+            return Err(err);
         }
         let initialized = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
         if let Err(err) = conn.write(&initialized).await {
             self.discard_connection(&conn);
-            return Err(err.into());
+            let err: VeloxError = err.into();
+            self.stats.start_failed(&format!("initialize failed: {err}")); // == Lane Q ==
+            return Err(err);
         }
         self.store_in_cache("initialize", &response);
         let _ = conn.init_response.set(response);
@@ -842,6 +915,9 @@ impl StdioMcpBackend {
         let name = self.name.clone();
         let fingerprint = self.fingerprint.clone();
         Arc::new(move |method: &str| {
+            if method == "notifications/tools/list_changed" {
+                crate::connectors::tools::forget_tools(&name); // == Lane Q ==
+            }
             let stale: &[&str] = match method {
                 "notifications/tools/list_changed" => &["tools/list"],
                 "notifications/prompts/list_changed" => &["prompts/list"],
@@ -972,12 +1048,21 @@ pub(crate) fn spawn_args(
 fn spawn_stdio_process(name: &str, config: &McpBackendConfig) -> VeloxResult<SpawnedTransport> {
     let lookup = |var: &str| std::env::var(var).ok();
     // == Lane K == connector secrets (`${secret:…}`) come from the Credential Manager, only here.
+    // == Lane Q == the values are also kept (in memory) so the connector log can redact them.
+    let secrets = std::cell::RefCell::new(Vec::<String>::new());
+    let store = crate::connectors::secrets::system_store();
     let env: Vec<(String, String)> = config
         .env
         .iter()
         .map(|(k, v)| {
-            let v = crate::connectors::secrets::resolve_with_system_store(v)
-                .map_err(|e| VeloxError::Mcp(format!("MCP backend '{name}': {e}")))?;
+            let v = crate::connectors::secrets::resolve_secret_refs(v, &|secret| {
+                let value = store.get(secret)?;
+                if let Some(value) = &value {
+                    secrets.borrow_mut().push(value.clone());
+                }
+                Ok(value)
+            })
+            .map_err(|e| VeloxError::Mcp(format!("MCP backend '{name}': {e}")))?;
             Ok((k.clone(), expand_env_refs(&v, &lookup)))
         })
         .collect::<VeloxResult<_>>()?;
@@ -1001,7 +1086,7 @@ fn spawn_stdio_process(name: &str, config: &McpBackendConfig) -> VeloxResult<Spa
     }
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped()); // == Lane Q == drained into the connector log
 
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
@@ -1025,12 +1110,16 @@ fn spawn_stdio_process(name: &str, config: &McpBackendConfig) -> VeloxResult<Spa
         .take()
         .ok_or_else(|| VeloxError::Mcp(format!("MCP backend '{name}' missing stdout")))?;
 
+    let stderr = child.stderr.take().map(|s| Box::new(s) as BoxedReader);
+
     Ok(SpawnedTransport {
         writer: Box::new(stdin),
         reader: Box::new(stdout),
         child: Some(child),
         job,
         pid,
+        stderr,
+        secrets: secrets.into_inner(),
     })
 }
 
@@ -1183,6 +1272,8 @@ mod tests {
                 child: None,
                 job: None,
                 pid: Some(4242),
+                stderr: None,
+                secrets: Vec::new(),
             })
         });
         let config = McpBackendConfig {
@@ -1380,6 +1471,61 @@ mod tests {
         let cancelled = log.cancelled.lock().unwrap().clone();
         assert_eq!(cancelled.len(), 1);
         assert!(cancelled[0]["requestId"].is_u64());
+    }
+
+    // == Lane Q ==
+    #[tokio::test]
+    async fn tool_calls_are_counted_with_latency_errors_and_lifecycle_log() {
+        use crate::connectors::runtime::{ConnectorHealth, LogStream};
+        let (backend, _log) = fake_backend_with(1_000, 60_000, false, &HashMap::new(), None);
+        // Lists and pings are not tool calls.
+        backend
+            .handle_jsonrpc(json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}))
+            .await
+            .unwrap();
+        assert_eq!(backend.stats().snapshot().call_count, 0);
+
+        backend.handle_jsonrpc(call(json!(2), "echo")).await.unwrap();
+        let snap = backend.stats().snapshot();
+        assert_eq!((snap.call_count, snap.error_count), (1, 0));
+        assert!(snap.last_latency_ms.is_some());
+        assert_eq!(snap.health, ConnectorHealth::Ok);
+        assert!(snap.started_at.is_some());
+
+        let _ = backend.handle_jsonrpc(call(json!(3), "hang")).await;
+        let snap = backend.stats().snapshot();
+        assert_eq!((snap.call_count, snap.error_count), (2, 1));
+        assert!(snap.last_error.unwrap().contains("timed out"));
+        assert_eq!(snap.health, ConnectorHealth::Degraded);
+
+        backend.sleep().await;
+        let logs = backend.stats().logs();
+        assert!(logs.iter().all(|l| l.stream == LogStream::Event));
+        assert_eq!(logs.first().unwrap().text, "Started (pid 4242)");
+        assert_eq!(logs.last().unwrap().text, "Stopped");
+        assert_eq!(backend.stats().snapshot().started_at, None);
+    }
+
+    #[tokio::test]
+    async fn a_spawn_failure_marks_the_backend_down() {
+        use crate::connectors::runtime::ConnectorHealth;
+        let spawner: SpawnFn =
+            Arc::new(|| Err(VeloxError::Mcp("Failed to spawn MCP backend 'x': not found".into())));
+        let config = McpBackendConfig {
+            command: "missing".to_string(),
+            args: vec![],
+            cwd: None,
+            env: HashMap::new(),
+            idle_ms: 0,
+            timeout_ms: 1_000,
+        };
+        let backend =
+            StdioMcpBackend::with_spawner("x".to_string(), config, &HashMap::new(), None, spawner);
+        assert!(backend.handle_jsonrpc(call(json!(1), "echo")).await.is_err());
+        let snap = backend.stats().snapshot();
+        assert_eq!(snap.health, ConnectorHealth::Down);
+        assert_eq!((snap.call_count, snap.error_count), (1, 1));
+        assert!(backend.stats().logs()[0].text.starts_with("Could not start:"));
     }
 
     #[tokio::test]
