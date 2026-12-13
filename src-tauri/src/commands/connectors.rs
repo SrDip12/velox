@@ -5,6 +5,7 @@ use crate::connectors::catalog::FieldValues;
 use crate::connectors::manager::{
     self, ConnectorPaths, ConnectorRuntime, ConnectorsOverview, DisableOutcome, EnableOutcome,
 };
+use crate::connectors::registry::{self, RegistrySearchResult};
 use crate::connectors::runtime::{self, ConnectorLogLine};
 use crate::connectors::secrets::system_store;
 use crate::connectors::tools::{self, ConnectorTool, ConnectorToolCallResult, ConnectorToolsResult};
@@ -472,6 +473,33 @@ pub async fn restart_connector(
     tools::forget_tools(&backend);
     state.mcp.restart_backend(&backend).await?;
     overview(&state).await
+}
+
+/// Searches the official MCP Registry (`version=latest`), falling back to the on-disk cache
+/// in `%APPDATA%\velox\registry-cache.json` when offline.
+#[tauri::command]
+pub async fn search_connector_registry(
+    state: State<'_, AppState>,
+    query: String,
+    cursor: Option<String>,
+) -> VeloxResult<RegistrySearchResult> {
+    let paths = connector_paths(&state)?;
+    let cache_path = velox_config_dir().join("registry-cache.json");
+    registry::search(&paths, &cache_path, &query, cursor.as_deref()).await
+}
+
+/// Adds a server from the official MCP Registry as a disconnected connector (`origin: "registry"`),
+/// returning its id so the UI can open the setup dialog.
+#[tauri::command]
+pub async fn add_registry_connector(
+    state: State<'_, AppState>,
+    name: String,
+    version: String,
+    option: usize,
+) -> VeloxResult<String> {
+    let paths = connector_paths(&state)?;
+    let cache_path = velox_config_dir().join("registry-cache.json");
+    registry::add_from_registry(&paths, &cache_path, &name, &version, option).await
 }
 
 /// Payload of the `connector-runtime` event.

@@ -64,14 +64,18 @@ pub fn slugify(name: &str) -> String {
     }
 }
 
-fn unique_id(base: &str, taken: &[String]) -> String {
+pub(crate) fn palette_color(id: &str) -> String {
+    PALETTE[id.bytes().map(usize::from).sum::<usize>() % PALETTE.len()].to_string()
+}
+
+pub(crate) fn unique_id(base: &str, taken: &[String]) -> String {
     (1..)
         .map(|n| if n == 1 { base.to_string() } else { format!("{base}-{n}") })
         .find(|id| !taken.contains(id))
         .expect("an unbounded range always yields a free id")
 }
 
-fn initials(name: &str) -> String {
+pub(crate) fn initials(name: &str) -> String {
     let letters: String = name
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
@@ -85,7 +89,7 @@ fn initials(name: &str) -> String {
     }
 }
 
-fn valid_env_name(name: &str) -> bool {
+pub(crate) fn valid_env_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 64
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
@@ -155,13 +159,13 @@ pub fn entry_from_def(id: &str, def: &CustomConnectorDef) -> VeloxResult<Catalog
     } else {
         def.description.trim().to_string()
     };
-    let color = PALETTE[id.bytes().map(usize::from).sum::<usize>() % PALETTE.len()];
+    let color = palette_color(id);
     let mut entry = CatalogEntry {
         id: id.to_string(),
         name: name.to_string(),
         category: "custom".to_string(),
         description: Localized { en: description.clone(), es: description },
-        icon: ConnectorIcon { letter: initials(name), color: color.to_string() },
+        icon: ConnectorIcon { letter: initials(name), color },
         docs_url: None,
         auth,
         command,
@@ -180,7 +184,7 @@ pub fn entry_from_def(id: &str, def: &CustomConnectorDef) -> VeloxResult<Catalog
     Ok(entry)
 }
 
-fn taken_ids(custom: &[CatalogEntry]) -> Vec<String> {
+pub(crate) fn taken_ids(custom: &[CatalogEntry]) -> Vec<String> {
     builtin_catalog()
         .into_iter()
         .map(|e| e.id)

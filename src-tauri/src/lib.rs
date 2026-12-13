@@ -198,6 +198,8 @@ pub fn run() {
             commands::connectors::call_connector_tool,
             commands::connectors::connector_logs,
             commands::connectors::restart_connector,
+            commands::connectors::search_connector_registry,
+            commands::connectors::add_registry_connector,
             commands::spotify::spotify_state,
             commands::spotify::spotify_login,
             commands::spotify::spotify_cancel_login,
