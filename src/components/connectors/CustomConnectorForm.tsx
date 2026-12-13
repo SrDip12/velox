@@ -52,7 +52,7 @@ export function CustomConnectorForm({
   const hint = "text-[11px] text-[var(--velox-ink-faint)]";
 
   return (
-    <div className="absolute inset-0 z-10 bg-[var(--velox-modal-bg)] flex flex-col animate-velox-fade-in">
+    <div className="absolute inset-0 z-[var(--velox-z-raised)] bg-[var(--velox-modal-bg)] flex flex-col animate-velox-fade-in">
       <header className="px-5 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-start gap-3">
         <button
           type="button"

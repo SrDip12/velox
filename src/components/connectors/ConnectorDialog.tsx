@@ -188,7 +188,7 @@ export function ConnectorDialog({
   const canConnect = busy === null && missing.length === 0 && chosen.length > 0;
 
   return (
-    <div className="absolute inset-0 z-10 bg-[var(--velox-modal-bg)] flex flex-col animate-velox-fade-in">
+    <div className="absolute inset-0 z-[var(--velox-z-raised)] bg-[var(--velox-modal-bg)] flex flex-col animate-velox-fade-in">
       <header className="px-5 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-start gap-3">
         <button
           type="button"
@@ -402,7 +402,7 @@ export function ConnectorDialog({
             type="button"
             onClick={() => void remove()}
             disabled={busy !== null}
-            className={` hover:text-[var(--velox-danger-text)]`}
+            className={`${secondaryButton} hover:text-[var(--velox-danger-text)]`}
           >
             {busy === "remove" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {t("connectors.custom.remove")}

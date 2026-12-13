@@ -5,7 +5,9 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import type { ConnectorsMockHooks } from "./connectorsApi.ts";
 import type {
+  ConnectorInfo,
   ConnectorLogLine,
+  ConnectorPack,
   ConnectorRuntimeEvent,
   ConnectorToolCallResult,
   ConnectorToolsResult,
@@ -122,9 +124,134 @@ const SAMPLE_REGISTRY: RegistryServer[] = [
   },
 ];
 
-export function createConnectorsMockR5({ load, setConnectors, customEntry }: ConnectorsMockHooks) {
-  const added = new Map<string, string>();
+const MINUTE = 60_000;
+const iso = (ms: number) => new Date(ms).toISOString();
+const ALL_TARGETS = ["claude", "claude:trabajo", "antigravity", "codex"];
+
+/** Live-looking state for a few catalog entries, so every card/badge variant shows up in dev. */
+function sampleState(now: number): Record<string, Partial<ConnectorInfo>> {
   return {
+    github: {
+      runtime: {
+        running: true,
+        memoryMb: 61.4,
+        startedAt: iso(now - 134 * MINUTE),
+        lastUsedAt: iso(now - 3 * MINUTE),
+        callCount: 128,
+        errorCount: 2,
+        lastLatencyMs: 412,
+        health: "ok",
+      },
+    },
+    linear: {
+      state: "on",
+      installedIn: ALL_TARGETS,
+      runtime: { running: false, memoryMb: 0, lastUsedAt: iso(now - 26 * 60 * MINUTE), callCount: 0, errorCount: 0, health: "unknown" },
+    },
+    notion: {
+      state: "on",
+      installedIn: ["claude", "antigravity"],
+      runtime: {
+        running: true,
+        memoryMb: 48.2,
+        startedAt: iso(now - 52 * MINUTE),
+        lastUsedAt: iso(now - MINUTE),
+        callCount: 41,
+        errorCount: 7,
+        lastLatencyMs: 2310,
+        lastError: "tools/call notion-search: 429 Too Many Requests",
+        health: "degraded",
+      },
+    },
+    playwright: {
+      state: "on",
+      installedIn: ["claude", "claude:trabajo"],
+      runtime: { running: true, memoryMb: 148.6, startedAt: iso(now - 12 * MINUTE), callCount: 19, errorCount: 0, lastLatencyMs: 890, health: "ok" },
+    },
+    context7: {
+      state: "on",
+      installedIn: ALL_TARGETS,
+      runtime: { running: false, memoryMb: 0, lastUsedAt: iso(now - 4 * 60 * MINUTE), callCount: 12, errorCount: 0, health: "ok" },
+    },
+    fetch: {
+      state: "on",
+      installedIn: ["claude"],
+      runtime: { running: false, memoryMb: 0, callCount: 0, errorCount: 0, health: "unknown" },
+    },
+    postgres: {
+      runtime: {
+        running: false,
+        memoryMb: 0,
+        errorCount: 1,
+        lastError: "Secret 'databaseUri' is missing from the Credential Manager",
+        health: "down",
+      },
+    },
+  };
+}
+
+async function catalogPacks(): Promise<ConnectorPack[]> {
+  // Dev-only, like the catalog itself in connectorsApi.ts.
+  const raw = (await import("../../src-tauri/src/connectors/catalog.json?raw")).default;
+  return (JSON.parse(raw) as { packs?: ConnectorPack[] }).packs ?? [];
+}
+
+/**
+ * `?connectorsMock=` in the dev URL picks a scenario for QA screenshots: `fresh` (nothing
+ * connected), `slow` (5 s load, to see the skeletons), `error` (the list fails).
+ */
+function mockScenario(): string {
+  try {
+    return new URLSearchParams(globalThis.location?.search ?? "").get("connectorsMock") ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Return shape of `createConnectorsMockR5`. `listConnectors` is typed as an optional override so
+ * spreading it after lane K's base `listConnectors` in `connectorsApi.ts` compiles cleanly without
+ * modifying `connectorsApi.ts` (which belongs to lane Q).
+ */
+export interface ConnectorsMockR5 {
+  listConnectors?: () => Promise<ConnectorsOverview>;
+  listConnectorTools: (id: string) => Promise<ConnectorToolsResult>;
+  callConnectorTool: (
+    id: string,
+    tool: string,
+    args: Record<string, unknown>,
+  ) => Promise<ConnectorToolCallResult>;
+  connectorLogs: (id: string) => Promise<ConnectorLogLine[]>;
+  restartConnector: (id: string) => Promise<ConnectorsOverview>;
+  searchConnectorRegistry: (query: string, cursor: string | null) => Promise<RegistrySearchResult>;
+  addRegistryConnector: (name: string, version: string, option: number) => Promise<string>;
+  onConnectorRuntime: (cb: (ev: ConnectorRuntimeEvent) => void) => Promise<UnlistenFn>;
+}
+
+export function createConnectorsMockR5({ load, setConnectors, customEntry }: ConnectorsMockHooks): ConnectorsMockR5 {
+  const added = new Map<string, string>();
+  let seeded = false;
+  return {
+    // Overrides lane K's mock list: same data plus packs and live runtime metrics.
+    listConnectors: async (): Promise<ConnectorsOverview> => {
+      const scenario = mockScenario();
+      await delay(scenario === "slow" ? 5000 : seeded ? 180 : 600);
+      if (scenario === "error") throw new Error("connectors.json is not valid JSON (line 1, column 1)");
+      if (seeded) return load();
+      seeded = true;
+      const now = Date.now();
+      const sample = scenario === "fresh" ? {} : sampleState(now);
+      const next = await setConnectors((list) =>
+        list.map((c) => {
+          if (scenario === "fresh") return { ...c, state: "off", error: undefined, installedIn: [], runtime: { running: false, memoryMb: 0 } };
+          const p = sample[c.id];
+          return p ? { ...c, ...p, runtime: { ...c.runtime, ...p.runtime } } : c;
+        }),
+      );
+      // setConnectors keeps the other overview fields, so packs stay for later calls.
+      next.packs = await catalogPacks();
+      return next;
+    },
     listConnectorTools: async (_id: string): Promise<ConnectorToolsResult> => {
       await delay(350);
       return { tools: SAMPLE_TOOLS, fetchedAt: new Date().toISOString() };
