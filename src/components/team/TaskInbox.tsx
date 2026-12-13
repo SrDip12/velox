@@ -113,7 +113,8 @@ export const TaskInbox = memo(function TaskInbox({
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[368px] max-w-[calc(100vw-2rem)] pointer-events-none"
+      style={{ right: "calc(var(--velox-right-dock, 0px) + 1rem)" }}
+      className="fixed bottom-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[368px] max-w-[calc(100vw-2rem)] pointer-events-none"
     >
       {extraCount > 0 && (
         <div className="self-end pointer-events-auto px-2.5 py-1 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] text-[11px] font-mono tabular-nums text-[var(--velox-ink-secondary)] shadow-[var(--velox-shadow-toast)]">

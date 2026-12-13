@@ -152,9 +152,11 @@ export const SpawnInbox = memo(function SpawnInbox({
   return (
     <div
       aria-live="polite"
-      className={`fixed bottom-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[392px] max-w-[calc(100vw-2rem)] pointer-events-none ${
-        offsetForTasks ? "right-[396px]" : "right-4"
-      }`}
+      className="fixed bottom-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[392px] max-w-[calc(100vw-2rem)] pointer-events-none"
+      style={{
+        // == Lane T == stay left of a docked right panel (changes) and of the task inbox.
+        right: `calc(var(--velox-right-dock, 0px) + ${offsetForTasks ? "396px" : "1rem"})`,
+      }}
     >
       {extraGroups > 0 && (
         <div className="self-end pointer-events-auto px-2.5 py-1 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] text-[11px] font-mono tabular-nums text-[var(--velox-ink-secondary)] shadow-[var(--velox-shadow-toast)]">
@@ -182,13 +184,14 @@ export const SpawnInbox = memo(function SpawnInbox({
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--velox-ink)]">
+              <div className="min-w-0 flex items-start gap-1.5 text-[12.5px] font-medium leading-snug text-[var(--velox-ink)]">
                 <span
-                  className={`w-2 h-2 rounded-full shrink-0 bg-amber-500 ${
+                  className={`mt-[5px] w-2 h-2 rounded-full shrink-0 bg-[var(--velox-warning)] ${
                     isPulsing ? "velox-dot-pulse" : ""
                   }`}
                 />
-                <span className="truncate">
+                {/* == Lane T: two lines so the verb ("wants to create...") is never cut == */}
+                <span className="line-clamp-2 break-words">
                   {isMulti
                     ? t("spawn.inbox.groupHeader", {
                         sender,
@@ -197,7 +200,7 @@ export const SpawnInbox = memo(function SpawnInbox({
                     : t("spawn.inbox.singleHeader", { sender })}
                 </span>
               </div>
-              <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-[var(--velox-warning-text)] border border-amber-500/28">
+              <span className="shrink-0 px-1.5 py-0.5 rounded-[var(--velox-radius-sm)] text-[10px] font-medium bg-[var(--velox-warning-bg)] text-[var(--velox-warning-text)] border border-[var(--velox-warning-border)]">
                 {t("spawn.inbox.badge")}
               </span>
             </div>
