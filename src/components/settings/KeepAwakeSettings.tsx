@@ -9,6 +9,7 @@ import { isSessionAwake, pinnedAwakeMemoryMb, pinnedSessions } from "../../lib/k
 import { getFolderBasename } from "../../lib/workspaces";
 import { AgentIcon } from "../icons/AgentIcons";
 import { Badge } from "../ui";
+import { SettingRow } from "./SettingRow";
 
 const PinnedRow = memo(function PinnedRow({ session }: { session: SessionRecord }) {
   const t = useT();
@@ -19,7 +20,7 @@ const PinnedRow = memo(function PinnedRow({ session }: { session: SessionRecord 
     <li className="flex items-center gap-3 px-3 py-2">
       <AgentIcon kind={kind} className="w-4 h-4 shrink-0" active={awake} />
       <div className="flex-1 min-w-0">
-        <div className="truncate text-[length:var(--velox-text-sm)] text-[var(--velox-ink)]">
+        <div className="truncate text-[length:var(--velox-text-sm)] font-medium text-[var(--velox-ink)]">
           {session.title}
         </div>
         <div
@@ -37,7 +38,7 @@ const PinnedRow = memo(function PinnedRow({ session }: { session: SessionRecord 
         onClick={() => void setKeepAwake(session.id, false)}
         aria-label={t("keepAwake.settings.removeAria", { title: session.title })}
         title={t("keepAwake.settings.removeAria", { title: session.title })}
-        className="shrink-0 h-7 px-2.5 rounded-[var(--velox-radius-md)] text-[length:var(--velox-text-xs)] border border-[var(--velox-border)] text-[var(--velox-ink-secondary)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+        className="shrink-0 h-7 px-2.5 rounded-[var(--velox-radius-md)] text-[length:var(--velox-text-xs)] border border-[var(--velox-border)] bg-[var(--velox-elevated)] text-[var(--velox-ink-secondary)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
       >
         {t("keepAwake.settings.remove")}
       </button>
@@ -45,46 +46,45 @@ const PinnedRow = memo(function PinnedRow({ session }: { session: SessionRecord 
   );
 });
 
-export function KeepAwakeSettings({ sessions }: { sessions: readonly SessionRecord[] }) {
+export function KeepAwakeSettings({
+  sessions,
+  highlighted = false,
+}: {
+  sessions: readonly SessionRecord[];
+  highlighted?: boolean;
+}) {
   const t = useT();
   const pinned = pinnedSessions(sessions);
   const ramMb = pinnedAwakeMemoryMb(pinned);
-  return (
-    <section aria-labelledby="keep-awake-settings-title">
-      <div className="flex items-start gap-3 mb-2">
-        <span className="mt-0.5 w-7 h-7 shrink-0 flex items-center justify-center rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)] border border-[var(--velox-border-subtle)] text-[var(--velox-accent-soft)]">
-          <Coffee className="w-3.5 h-3.5" />
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3
-              id="keep-awake-settings-title"
-              className="text-[length:var(--velox-text-md)] font-normal text-[var(--velox-ink)]"
-            >
-              {t("keepAwake.settings.title")}
-            </h3>
-            {pinned.length > 0 && <Badge tone="accent">{pinned.length}</Badge>}
-            {ramMb > 0 && (
-              <Badge tone="neutral">{t("keepAwake.settings.ramNow", { mb: ramMb })}</Badge>
-            )}
-          </div>
-          <p className="text-[length:var(--velox-text-xs)] text-[var(--velox-ink-soft)]">
-            {t("keepAwake.settings.desc")}
-          </p>
-        </div>
-      </div>
 
+  return (
+    <SettingRow
+      settingId="sessions-keep-awake"
+      highlighted={highlighted}
+      icon={<Coffee />}
+      iconTone={pinned.length > 0 ? "accent" : "default"}
+      title={t("keepAwake.settings.title")}
+      titleMeta={
+        <>
+          {pinned.length > 0 && <Badge tone="accent">{pinned.length}</Badge>}
+          {ramMb > 0 && (
+            <Badge tone="neutral">{t("keepAwake.settings.ramNow", { mb: ramMb })}</Badge>
+          )}
+        </>
+      }
+      description={t("keepAwake.settings.desc")}
+    >
       {pinned.length === 0 ? (
-        <p className="px-3 py-3 rounded-[var(--velox-radius-md)] border border-dashed border-[var(--velox-border)] text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)]">
+        <p className="px-3 py-2.5 rounded-[var(--velox-radius-md)] border border-dashed border-[var(--velox-border)] text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)]">
           {t("keepAwake.settings.empty")}
         </p>
       ) : (
-        <ul className="rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)]/80 border border-[var(--velox-border-subtle)] divide-y divide-[var(--velox-border-subtle)]">
+        <ul className="rounded-[var(--velox-radius-md)] bg-[var(--velox-modal-bg)]/60 border border-[var(--velox-border-subtle)] divide-y divide-[var(--velox-border-subtle)]">
           {pinned.map((s) => (
             <PinnedRow key={s.id} session={s} />
           ))}
         </ul>
       )}
-    </section>
+    </SettingRow>
   );
 }
