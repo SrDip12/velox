@@ -1,12 +1,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowRight,
   ChevronDown,
   ChevronRight,
   Folder,
   FolderOpen,
   FolderPlus,
-  Moon,
   MoreHorizontal,
   Plus,
   Search,
@@ -38,13 +36,14 @@ import {
 } from "../lib/sessionHierarchy";
 import { getSessionDropTarget } from "../lib/sessionDrop";
 import { useShowAgentCrew } from "../lib/agentCrewPref";
-import { AgentCrew } from "./icons/AgentCrew";
 import {
   TeamSidebarSection,
   type SelectedRemoteTarget,
 } from "./team/TeamSidebarSection";
 import { useIconAnimation } from "./sidebar/useIconAnimation";
 import { SessionRow } from "./sidebar/SidebarSessionRow";
+// == Lane T ==
+import { SidebarFooter } from "./sidebar/SidebarFooter";
 import {
   SidebarContextMenu,
   type ContextMenuState,
@@ -913,7 +912,7 @@ export const Sidebar = memo(function Sidebar({
       {/* Collapsible inline filter input */}
       {filterOpen && (
         <div className="px-2.5 py-2 border-b border-[var(--velox-border-subtle)] animate-velox-toast-in">
-          <div className="flex items-center gap-1.5 px-2 h-7 rounded-md bg-[var(--velox-canvas)]/85 border border-[var(--velox-border)] focus-within:border-[var(--velox-accent)]/55 transition-colors">
+          <div className="flex items-center gap-1.5 px-2 h-7 rounded-md bg-[var(--velox-canvas)]/85 border border-[var(--velox-border-strong)] focus-within:border-[var(--velox-accent)] focus-within:ring-2 focus-within:ring-[var(--velox-focus-ring)] transition-colors">
             <Search className="w-3 h-3 text-[var(--velox-ink-muted)] shrink-0" />
             <input
               ref={filterInputRef}
@@ -927,7 +926,7 @@ export const Sidebar = memo(function Sidebar({
                 }
               }}
               placeholder={t("sidebar.filter.placeholder")}
-              className="flex-1 min-w-0 bg-transparent text-[12px] text-[var(--velox-ink)] placeholder:text-[var(--velox-ink-muted)] outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[12px] text-[var(--velox-ink)] placeholder:text-[var(--velox-ink-muted)] outline-none focus-visible:outline-none"
             />
             {filterQuery && (
               <button
@@ -1189,7 +1188,7 @@ export const Sidebar = memo(function Sidebar({
                           <button
                             type="button"
                             onClick={() => onOpenLauncherForWorkspace?.(workspace)}
-                            className="w-full px-2 py-1 rounded-md text-left text-[11px] text-[var(--velox-ink-faint)] hover:text-[var(--velox-accent-soft)] hover:bg-[var(--velox-hover)]/60 flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="w-full px-2 py-1 rounded-md text-left text-[11px] text-[var(--velox-ink-muted)] hover:text-[var(--velox-accent-text,var(--velox-accent-soft))] hover:bg-[var(--velox-hover)]/60 flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <Plus className="w-3 h-3 shrink-0" />
                             <span className="truncate">{t("sidebar.workspace.openSessionIn", { name: workspace.name })}</span>
@@ -1229,7 +1228,7 @@ export const Sidebar = memo(function Sidebar({
                     dragState !== null &&
                     dragState.groupKey.startsWith("ws:") &&
                     canMoveToOther && (
-                      <span className="truncate text-[10px] font-mono text-[var(--velox-ink-faint)]">
+                      <span className="truncate text-[10px] font-mono text-[var(--velox-ink-muted)]">
                         {getFolderBasename(defaultCwd)}
                       </span>
                     )
@@ -1388,98 +1387,16 @@ export const Sidebar = memo(function Sidebar({
         />
       )}
 
-      {/* Direct local session traffic toast/indicator */}
-      {localMessages.length > 0 && (
-        <div
-          aria-live="polite"
-          className="px-2 pt-2 pb-1 space-y-1.5 border-t border-[var(--velox-border-subtle)]"
-        >
-          {localMessages.map((msg) => {
-            const dotClass =
-              msg.status === "delivered"
-                ? "bg-emerald-500"
-                : msg.status === "queued"
-                  ? "bg-amber-500 velox-dot-pulse"
-                  : "bg-rose-500";
-            const statusLabel =
-              msg.status === "queued"
-                ? msg.wokeUp
-                  ? t("sidebar.msg.waking")
-                  : t("sidebar.msg.queued")
-                : msg.status === "failed"
-                  ? t("sidebar.msg.failed")
-                  : null;
-            return (
-              <div
-                key={msg.id}
-                role="status"
-                title={
-                  msg.preview
-                    ? `${msg.fromTitle} → ${msg.toTitle}: ${msg.preview}`
-                    : `${msg.fromTitle} → ${msg.toTitle}`
-                }
-                className="group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--velox-elevated)] border border-[var(--velox-border)] shadow-sm text-[11.5px] animate-velox-pop-in"
-              >
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
-                <button
-                  type="button"
-                  onClick={() => onSelectSession(msg.toSessionId)}
-                  className="flex-1 min-w-0 text-left text-[var(--velox-ink)] hover:text-[var(--velox-accent-soft)] transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-1 min-w-0">
-                    <span className="truncate font-medium">{msg.fromTitle}</span>
-                    <ArrowRight className="w-3 h-3 shrink-0 text-[var(--velox-accent-soft)]" />
-                    <span className="truncate font-medium">{msg.toTitle}</span>
-                  </div>
-                  {msg.isRemote && msg.preview && (
-                    <div className="truncate text-[10.5px] font-mono text-[var(--velox-ink-muted)] mt-0.5">
-                      {msg.preview}
-                    </div>
-                  )}
-                </button>
-                {statusLabel && (
-                  <span
-                    className={`shrink-0 text-[10px] font-mono ${
-                      msg.status === "failed"
-                        ? "text-[var(--velox-danger-text)]"
-                        : "text-[var(--velox-warning-text)]"
-                    }`}
-                  >
-                    {statusLabel}
-                  </span>
-                )}
-                {onDismissLocalMessage && (
-                  <button
-                    type="button"
-                    onClick={() => onDismissLocalMessage(msg.id)}
-                    aria-label={t("sidebar.msg.dismiss")}
-                    className="opacity-0 group-hover:opacity-100 h-4 w-4 flex items-center justify-center rounded text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)] transition-opacity cursor-pointer shrink-0"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Footer quick hibernate action */}
-      {totalAwakeCount > 1 && (
-        <div className="p-2 border-t border-[var(--velox-border-subtle)]">
-          <button
-            type="button"
-            onClick={onSleepIdleSessions}
-            className="w-full h-8 px-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-[12px] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] active:scale-[0.985] transition-all duration-150 cursor-pointer"
-          >
-            <Moon className="w-3.5 h-3.5" />
-            <span>{t("sidebar.sleepIdle")}</span>
-          </button>
-        </div>
-      )}
-
-      {/* The crew: Claude, Antigravity, OpenCode and Codex (toggleable in Settings -> Appearance) */}
-      {showAgentCrew && <AgentCrew onCritterClick={onLaunchAgentKind} />}
+      {/* == Lane T: collapsible local messages + height-responsive hibernate/crew footer == */}
+      <SidebarFooter
+        localMessages={localMessages}
+        totalAwakeCount={totalAwakeCount}
+        showAgentCrew={showAgentCrew}
+        onSelectSession={onSelectSession}
+        onDismissLocalMessage={onDismissLocalMessage}
+        onSleepIdleSessions={onSleepIdleSessions}
+        onLaunchAgentKind={onLaunchAgentKind}
+      />
     </aside>
   );
 });

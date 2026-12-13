@@ -21,6 +21,7 @@ import {
 // == Lane I ==
 import { WorktreeBranchChip } from "../changes/WorktreeBranchChip";
 // == Lane T ==
+import { Badge } from "../ui";
 import { OverflowMark, ProfileMark } from "./RowMarks";
 
 const WORKING_ACCENT: Record<AgentKind, string> = {
@@ -395,21 +396,16 @@ export const SessionRow = memo(function SessionRow({
             {subtitle}
           </span>
 
-          {/* Surface only urgent / non-obvious states compactly on line 2 */}
-          {isWaiting && (
-            <span className="shrink-0 text-[10px] font-medium px-1.5 py-[1px] rounded-[var(--velox-radius-sm)] bg-[var(--velox-danger-bg)] text-[var(--velox-danger-text)]">
+          {/* == Lane T: unified Badge height/tone across waiting, error, and sleeping states == */}
+          {(isWaiting || isError) && (
+            <Badge tone="danger" size="xs">
               {statusLabel}
-            </span>
-          )}
-          {isError && (
-            <span className="shrink-0 text-[10px] font-medium px-1.5 py-[1px] rounded-[var(--velox-radius-sm)] bg-[var(--velox-danger-bg)] text-[var(--velox-danger-text)]">
-              {statusLabel}
-            </span>
+            </Badge>
           )}
           {isSleeping && workspacePath && (
-            <span className="shrink-0 text-[10px] font-medium text-[var(--velox-ink-faint)]">
+            <Badge tone="neutral" size="xs">
               {statusLabel}
-            </span>
+            </Badge>
           )}
 
           {/* == Lane T: at most one meta chip on line 2; the rest collapse into "+N" == */}

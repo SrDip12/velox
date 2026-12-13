@@ -932,6 +932,45 @@ main[data-velox-scene-main] {
   }
 }
 
+/* == Lane T: sleeping session agent icons (crisp grayscale, never washed out on light themes) == */
+.velox-agent-asleep {
+  filter: grayscale(0.92);
+  opacity: 0.56;
+}
+
+[data-color-mode="light"] .velox-agent-asleep {
+  filter: grayscale(1);
+  opacity: 0.56;
+}
+
+[data-color-mode="light"] .velox-agent-asleep-agy {
+  filter: grayscale(1) brightness(0.68) contrast(1.22);
+  opacity: 0.62;
+}
+
+/* == Lane T: compact sidebar footer on short viewports (<= 800px tall) == */
+@media (max-height: 800px) {
+  .velox-sidebar-hibernate-full {
+    display: none;
+  }
+
+  .velox-sidebar-hibernate-compact {
+    display: flex;
+    align-items: center;
+  }
+
+  .velox-sidebar-crew-row {
+    border-top: 1px solid var(--velox-border-subtle);
+  }
+
+  .velox-sidebar-crew-row .velox-crew {
+    padding-left: 12px;
+    padding-right: 8px;
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+}
+
 /* ---- UI Motion Primitives ------------------------------------------------------------ */
 
 /* Flow music equalizer bars in the title bar. */
