@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Globe, Package, Plus, PlugZap, SearchX, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, Globe, Package, Plus, PlugZap, SearchX, Sparkles } from "lucide-react";
 import { t } from "../../i18n";
 import {
   connectedConnectors,
@@ -151,31 +151,84 @@ export function ConnectedView({
   );
 }
 
+export interface RegistrySearchHint {
+  count: number;
+  hasMore: boolean;
+}
+
+function RegistrySearchBanner({
+  hint,
+  onOpenRegistry,
+}: {
+  hint: RegistrySearchHint;
+  onOpenRegistry: () => void;
+}) {
+  const label = hint.hasMore
+    ? t("connectorsHub.search.registryMorePlus", { count: hint.count })
+    : hint.count === 1
+      ? t("connectorsHub.search.registryMoreOne")
+      : t("connectorsHub.search.registryMore", { count: hint.count });
+  return (
+    <button
+      type="button"
+      onClick={onOpenRegistry}
+      className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-[var(--velox-radius-lg)] border border-[var(--velox-border)] bg-[var(--velox-elevated)] hover:border-[var(--velox-accent)] hover:bg-[var(--velox-hover)] transition-colors cursor-pointer text-left"
+    >
+      <span className="flex items-center gap-2.5 min-w-0">
+        <Globe className="w-4 h-4 shrink-0 text-[var(--velox-accent-soft)]" />
+        <span className="text-[length:var(--velox-text-sm)] font-medium text-[var(--velox-ink)] truncate">{label}</span>
+      </span>
+      <ArrowRight className="w-4 h-4 shrink-0 text-[var(--velox-accent-soft)]" />
+    </button>
+  );
+}
+
 export function SearchView({
   query,
   results,
+  registryHint,
   onOpen,
   onClear,
   onCustom,
+  onOpenRegistry,
 }: {
   query: string;
   results: readonly ConnectorInfo[];
+  registryHint: RegistrySearchHint | null;
   onOpen: OpenConnector;
   onClear: () => void;
   onCustom: () => void;
+  onOpenRegistry: () => void;
 }) {
   const q = query.trim();
   if (results.length === 0) {
     return (
-      <HubEmpty icon={SearchX} title={t("connectorsHub.search.empty", { query: q })} hint={t("connectorsHub.search.emptyHint")}>
-        <button type="button" onClick={onCustom} className={smallPrimary}>
-          <Plus className="w-3.5 h-3.5" />
-          {t("connectors.custom.title")}
-        </button>
-        <button type="button" onClick={onClear} className={smallButton}>
-          {t("connectorsHub.search.clear")}
-        </button>
-      </HubEmpty>
+      <div className="flex flex-col gap-4">
+        <HubEmpty icon={SearchX} title={t("connectorsHub.search.empty", { query: q })} hint={t("connectorsHub.search.emptyHint")}>
+          {registryHint && registryHint.count > 0 && (
+            <button type="button" onClick={onOpenRegistry} className={smallPrimary}>
+              <Globe className="w-3.5 h-3.5" />
+              {registryHint.hasMore
+                ? t("connectorsHub.search.registryMorePlus", { count: registryHint.count })
+                : registryHint.count === 1
+                  ? t("connectorsHub.search.registryMoreOne")
+                  : t("connectorsHub.search.registryMore", { count: registryHint.count })}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCustom}
+            className={registryHint && registryHint.count > 0 ? smallButton : smallPrimary}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {t("connectors.custom.title")}
+          </button>
+          <button type="button" onClick={onClear} className={smallButton}>
+            {t("connectorsHub.search.clear")}
+          </button>
+        </HubEmpty>
+      </div>
     );
   }
   return (
@@ -186,12 +239,11 @@ export function SearchView({
           : t("connectorsHub.search.results", { count: results.length, query: q })}
       </p>
       <Grid items={results} onOpen={onOpen} />
+      {registryHint && registryHint.count > 0 && (
+        <RegistrySearchBanner hint={registryHint} onOpenRegistry={onOpenRegistry} />
+      )}
     </section>
   );
-}
-
-export function RegistryView() {
-  return <HubEmpty icon={Globe} title={t("connectorsHub.nav.registry")} hint={t("connectorsHub.registry.soon")} />;
 }
 
 export function LoadingView() {

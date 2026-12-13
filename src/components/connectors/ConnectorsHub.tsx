@@ -5,10 +5,13 @@ import { veloxApi } from "../../lib/tauri";
 import { errorText } from "../../lib/sharedMcp";
 import {
   advancePackRun,
+  applyRuntimeEvent,
+  extraRegistryCount,
   isHubSearchShortcut,
   nextCardIndex,
   searchConnectors,
   startPackRun,
+  type DetailTab,
   type PackRun,
 } from "../../lib/connectors";
 import type { ConnectorPack, ConnectorsOverview } from "../../lib/connectorsTypes";
@@ -26,10 +29,11 @@ import {
   DiscoverView,
   LoadErrorView,
   LoadingView,
-  RegistryView,
   SearchView,
+  type RegistrySearchHint,
 } from "./HubViews";
 import { ImportFromClaude } from "./ImportFromClaude";
+import { RegistryView } from "./RegistryView";
 
 const ARROWS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 const NO_PACKS: ConnectorPack[] = [];
@@ -50,9 +54,12 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
   const [overview, setOverview] = useState<ConnectorsOverview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [registryInitialQuery, setRegistryInitialQuery] = useState("");
+  const [registryHint, setRegistryHint] = useState<RegistrySearchHint | null>(null);
   const [section, setSection] = useState<HubSection>({ kind: "discover" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openIntent, setOpenIntent] = useState<OpenIntent>("open");
+  const [forcedTab, setForcedTab] = useState<DetailTab | undefined>(undefined);
   const [overlay, setOverlay] = useState<"custom" | "import" | null>(null);
   const [run, setRun] = useState<PackRun | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -79,8 +86,55 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
     if (overview) publishConnectors(overview.connectors);
   }, [overview]);
 
+  // Live runtime updates without reloading the entire connector catalog.
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void veloxApi
+      .onConnectorRuntime((ev) => {
+        if (!active) return;
+        setOverview((prev) => (prev ? applyRuntimeEvent(prev, ev) : prev));
+      })
+      .then((fn) => {
+        if (active) unlisten = fn;
+        else fn();
+      })
+      .catch(() => {
+        // Older backends do not emit live runtime events.
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
+
+  // Debounced MCP Registry peek while searching globally, for "N more results in MCP Registry ->".
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setRegistryHint(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      veloxApi
+        .searchConnectorRegistry(trimmed, null)
+        .then((res) => {
+          if (!cancelled) setRegistryHint(extraRegistryCount(res));
+        })
+        .catch(() => {
+          if (!cancelled) setRegistryHint(null);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
   const closeDetail = useCallback(() => {
     setSelectedId(null);
+    setForcedTab(undefined);
     setRun(null);
   }, []);
 
@@ -117,6 +171,7 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
 
   const openConnector = useCallback<OpenConnector>((id, intent) => {
     setOverlay(null);
+    setForcedTab(undefined);
     setOpenIntent(intent);
     setSelectedId(id);
   }, []);
@@ -124,8 +179,20 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
   const goSection = useCallback((s: HubSection) => {
     setSection(s);
     setQuery("");
+    if (s.kind !== "registry") setRegistryInitialQuery("");
     setOverlay(null);
     setSelectedId(null);
+    setForcedTab(undefined);
+    setRun(null);
+  }, []);
+
+  const jumpToRegistrySearch = useCallback((term: string) => {
+    setRegistryInitialQuery(term.trim());
+    setSection({ kind: "registry" });
+    setQuery("");
+    setOverlay(null);
+    setSelectedId(null);
+    setForcedTab(undefined);
     setRun(null);
   }, []);
 
@@ -150,13 +217,14 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
     setSelectedId(next ? next.queue[next.index] : null);
   }, [run]);
 
-  // A new custom/imported connector opens straight in its setup screen.
+  // A new custom, imported or registry connector opens straight in its setup screen.
   const openNew = useCallback(
-    async (id: string) => {
+    async (id: string, tab?: DetailTab) => {
       await refresh();
       setOverlay(null);
       setQuery("");
       setOpenIntent("connect");
+      setForcedTab(tab);
       setSelectedId(id);
     },
     [refresh],
@@ -204,9 +272,11 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
       <SearchView
         query={query}
         results={results}
+        registryHint={registryHint}
         onOpen={openConnector}
         onClear={() => onSearch("")}
         onCustom={() => setOverlay("custom")}
+        onOpenRegistry={() => jumpToRegistrySearch(query)}
       />
     );
   else if (section.kind === "discover")
@@ -215,7 +285,15 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
     content = <ConnectedView connectors={connectors} onOpen={openConnector} onDiscover={() => goSection({ kind: "discover" })} />;
   else if (section.kind === "category")
     content = <CategoryView category={section.category} connectors={connectors} onOpen={openConnector} />;
-  else content = <RegistryView />;
+  else
+    content = (
+      <RegistryView
+        initialQuery={registryInitialQuery}
+        onOpenCurated={(id) => openConnector(id, "open")}
+        onOpenAdded={(id) => openConnector(id, "open")}
+        onAddedNew={(id) => openNew(id, "settings")}
+      />
+    );
 
   const searchField = (
     <label className="flex items-center gap-2 h-8 w-[clamp(220px,30vw,420px)] pl-2.5 pr-1 rounded-[var(--velox-radius-md)] border border-[var(--velox-border)] bg-[var(--velox-canvas)] focus-within:border-[var(--velox-accent)] transition-colors duration-[var(--velox-dur-fast)]">
@@ -297,6 +375,7 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
               connector={selected}
               targets={overview.targets}
               intent={openIntent}
+              initialTab={forcedTab}
               onClose={closeDetail}
               onOverview={setOverview}
               onRemoved={closeDetail}

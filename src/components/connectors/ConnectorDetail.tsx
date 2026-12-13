@@ -46,6 +46,7 @@ export function ConnectorDetail({
   connector,
   targets,
   intent,
+  initialTab,
   onClose,
   onOverview,
   onRemoved,
@@ -53,12 +54,14 @@ export function ConnectorDetail({
   connector: ConnectorInfo;
   targets: ConnectorTarget[];
   intent: OpenIntent;
+  /** Optional explicit starting tab (e.g. "settings" right after adding from the MCP Registry). */
+  initialTab?: DetailTab;
   onClose: () => void;
   onOverview: (next: ConnectorsOverview) => void;
   onRemoved: () => void;
 }) {
   useT();
-  const [tab, setTab] = useState<DetailTab>(() => initialDetailTab(connector, intent));
+  const [tab, setTab] = useState<DetailTab>(() => initialTab ?? initialDetailTab(connector, intent));
   const [toolsCount, setToolsCount] = useState<number | null>(null);
   const form = useConnectorForm({ connector, targets, onOverview, onRemoved });
 

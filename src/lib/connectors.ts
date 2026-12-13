@@ -3,9 +3,14 @@ import type {
   ConnectorInfo,
   ConnectorLogLine,
   ConnectorPack,
+  ConnectorRuntimeEvent,
+  ConnectorsOverview,
   ConnectorTarget,
   ConnectorTool,
   Localized,
+  RegistryInstallOption,
+  RegistrySearchResult,
+  RegistryServer,
 } from "./connectorsTypes.ts";
 
 /** Window event that opens the panel (Command Palette, Ctrl+Shift+K, future buttons). */
@@ -661,4 +666,105 @@ export function tokenizeJson(text: string): JsonToken[] | null {
   }
   if (last < text.length) tokens.push({ kind: "punct", text: text.slice(last) });
   return tokens;
+}
+
+// ===================== Round 5 registry & live runtime helpers (lane R) =====================
+
+/**
+ * Patches one connector in an `overview` from a live `connector-runtime` event without
+ * reloading the full list or cloning untouched connector entries (preserves card memoization).
+ */
+export function applyRuntimeEvent(
+  overview: ConnectorsOverview,
+  ev: ConnectorRuntimeEvent,
+): ConnectorsOverview {
+  const index = overview.connectors.findIndex((c) => c.id === ev.id);
+  if (index === -1) return overview;
+  const prev = overview.connectors[index];
+  const nextConnector: ConnectorInfo = {
+    ...prev,
+    state: ev.state,
+    error: ev.error ?? undefined,
+    runtime: { ...prev.runtime, ...ev.runtime },
+  };
+  const nextList = overview.connectors.slice();
+  nextList[index] = nextConnector;
+  return { ...overview, connectors: nextList };
+}
+
+/** First supported install option index for a registry server, or 0 (or -1 when empty). */
+export function defaultInstallOption(server: Pick<RegistryServer, "options">): number {
+  if (server.options.length === 0) return -1;
+  const supported = server.options.findIndex((o) => o.supported);
+  return supported >= 0 ? supported : 0;
+}
+
+/** Appends a page of registry servers while deduplicating by registry `name`. */
+export function mergeRegistryPages(
+  existing: readonly RegistryServer[],
+  incoming: readonly RegistryServer[],
+): RegistryServer[] {
+  const byName = new Map<string, number>();
+  const out: RegistryServer[] = [];
+  for (const s of existing) {
+    byName.set(s.name, out.length);
+    out.push(s);
+  }
+  for (const s of incoming) {
+    const idx = byName.get(s.name);
+    if (idx !== undefined) out[idx] = s;
+    else {
+      byName.set(s.name, out.length);
+      out.push(s);
+    }
+  }
+  return out;
+}
+
+/** Counts extra registry matches (excluding entries already covered by the curated catalog). */
+export function extraRegistryCount(
+  res: Pick<RegistrySearchResult, "servers" | "nextCursor">,
+): { count: number; hasMore: boolean } {
+  const count = res.servers.filter((s) => !s.curatedId).length;
+  return { count, hasMore: !!res.nextCursor };
+}
+
+/** Allows only http/https links from untrusted community registry entries. */
+export function safeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function registryOptionLabel(kind: RegistryInstallOption["kind"]): string {
+  switch (kind) {
+    case "remote":
+      return "Remote";
+    case "npm":
+      return "npm";
+    case "pypi":
+      return "PyPI";
+    case "oci":
+      return "Docker";
+  }
+}
+
+export function formatRegistryDate(iso: string | null | undefined, locale: "en" | "es"): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat(locale === "es" ? "es" : "en", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(d);
+  } catch {
+    return iso.slice(0, 10);
+  }
 }
