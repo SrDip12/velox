@@ -171,3 +171,21 @@ test("minimap projection round-trips world coordinates and clamps viewport rect 
   assert.ok(rect.y + rect.height <= 116);
   assert.ok(rect.width >= 8 && rect.height >= 8);
 });
+
+test("countUnreadByNode and computeRecentVolumeByPair handle invalid, boundary, and future timestamps safely", () => {
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const recent: SessionGraphMessage[] = [
+    makeMsg("bad-date", "a", "b", "not-a-date"),
+    makeMsg("exact-boundary", "a", "b", "2026-01-01T12:00:00Z"), // equal to watermark -> read
+    makeMsg("future", "a", "b", "2026-01-01T12:05:00Z"), // future -> unread & weight clamped to 1
+    makeMsg("other-pair", "c", "d", "2026-01-01T11:45:00Z"), // 15m old -> weight 0.5
+  ];
+
+  const unread = countUnreadByNode(recent, { b: now }, now - 60_000);
+  assert.equal(unread.get("b"), 1);
+  assert.equal(unread.get("d"), undefined);
+
+  const vol = computeRecentVolumeByPair(recent, now, 30 * 60_000);
+  assert.ok(Math.abs((vol.get(pairKey("a", "b")) ?? 0) - 2) < 1e-6);
+  assert.ok(Math.abs((vol.get(pairKey("c", "d")) ?? 0) - 0.5) < 1e-6);
+});

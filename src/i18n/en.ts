@@ -1221,6 +1221,16 @@ export const en = {
   "graph.u.toast.keepAwakeDisabled": "{title} can auto-sleep again",
   "graph.u.toast.slept": "{title} put to sleep",
   "graph.u.shortcuts.hint": "Arrows: navigate · Enter: open · M: message · /: search · Esc: close",
+  "graph.u.onboarding.tip": "Tip: right-click any planet to orchestrate, use arrows to navigate, or press M to message it.",
+  "graph.u.onboarding.dismiss": "Dismiss tip",
+  "graph.u.empty.title": "No teams yet",
+  "graph.u.empty.body": "No teams yet: mark a leader with the crown on any session below or in the sidebar to build your constellation.",
+  "graph.u.empty.pickFirstLeader": "Mark a leader…",
+  "graph.u.empty.filterTitle": "No sessions match the active filters.",
+  "graph.u.badge.leader": "Team leader",
+  "graph.u.badge.subleader": "Sub-leader",
+  "graph.u.badge.sleeping": "Sleeping session",
+  "graph.u.badge.needsYou": "Waiting for your input",
   // (end of lane U)
 
   // == Lane V keys (phase 2) go below ==

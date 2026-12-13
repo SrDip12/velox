@@ -37,7 +37,7 @@ export const HALO_PADDING_X = 40;
 export const HALO_PADDING_Y = 44;
 export const CONSTELLATION_GAP = 72;
 export const CONSTELLATION_ROW_GAP = 64;
-export const MAX_ROW_WIDTH = 2400;
+export const MAX_ROW_WIDTH = 3400;
 export const MAX_CONSTELLATIONS_PER_ROW = 3;
 const MAX_LAYOUT_ITERATIONS = 90;
 

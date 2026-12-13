@@ -6,6 +6,7 @@ import type { AgentActivity } from "../../lib/agentActivity";
 import { getErrorMessage } from "../../lib/errors";
 import { buildSessionGraph } from "../../lib/sessionGraph";
 import { sendLocalSessionMessage, spawnGraphWorker } from "../../lib/sessionGraphApi";
+import { buildDevGraphPreviewOverride } from "../../lib/sessionGraphMock";
 import {
   EMPTY_GRAPH_FILTERS,
   filterGraphNodeIds,
@@ -126,12 +127,20 @@ export function SessionGraphView({
     });
   }, [sessions]);
 
+  // Dev-only preview overrides (`?graphStress=36` or `?graphEmpty=1`), tree-shaken from production.
+  const devOverride = useMemo(
+    () => (import.meta.env.DEV ? buildDevGraphPreviewOverride() : null),
+    [],
+  );
+
+  const baseSessions = devOverride ? devOverride.sessions : sessions;
+
   const effectiveSessions = useMemo(() => {
-    if (Object.keys(keepAwakeOverrides).length === 0) return sessions;
-    return sessions.map((s) =>
+    if (Object.keys(keepAwakeOverrides).length === 0) return baseSessions;
+    return baseSessions.map((s) =>
       s.id in keepAwakeOverrides ? { ...s, keepAwake: keepAwakeOverrides[s.id] } : s,
     );
-  }, [sessions, keepAwakeOverrides]);
+  }, [baseSessions, keepAwakeOverrides]);
 
   const toggleMinimap = useCallback(() => {
     setMinimapVisible((prev) => {
@@ -161,9 +170,11 @@ export function SessionGraphView({
     clearHistory,
   } = useSessionGraph({ onActionError: handleActionError });
 
+  const effectiveSnapshot = devOverride ? devOverride.snapshot : snapshot;
+
   const graph = useMemo(
-    () => buildSessionGraph(effectiveSessions, snapshot, { workspaces }),
-    [effectiveSessions, snapshot, workspaces],
+    () => buildSessionGraph(effectiveSessions, effectiveSnapshot, { workspaces }),
+    [effectiveSessions, effectiveSnapshot, workspaces],
   );
 
   const titleById = useMemo(
@@ -171,7 +182,10 @@ export function SessionGraphView({
     [effectiveSessions],
   );
 
-  const recentMessages = useMemo(() => snapshot?.recent ?? [], [snapshot?.recent]);
+  const recentMessages = useMemo(
+    () => effectiveSnapshot?.recent ?? [],
+    [effectiveSnapshot?.recent],
+  );
 
   const unreadByNode = useMemo(
     () => countUnreadByNode(recentMessages, seenAt, since),
@@ -361,6 +375,10 @@ export function SessionGraphView({
     canvasRef.current?.fitView();
   }, []);
 
+  const handleResetFilters = useCallback(() => {
+    setFilters(EMPTY_GRAPH_FILTERS);
+  }, []);
+
   const handleConfirmLeader = useCallback(
     async (sessionId: string, leaderId: string) => {
       const ok = await confirmLeader(sessionId, leaderId);
@@ -499,7 +517,7 @@ export function SessionGraphView({
   );
 
   const hasHistory =
-    (snapshot?.links.length ?? 0) > 0 || (snapshot?.recent.length ?? 0) > 0;
+    (effectiveSnapshot?.links.length ?? 0) > 0 || (effectiveSnapshot?.recent.length ?? 0) > 0;
 
   const showDock = dockVisible && graph.unaffiliatedCount > 0;
   const dockInset = showDock ? (dockCollapsed ? 52 : 78) : 0;
@@ -558,6 +576,7 @@ export function SessionGraphView({
                 dockInset={dockInset}
                 minimapVisible={minimapVisible}
                 matchedNodeIds={matchedNodeIds}
+                onResetFilters={handleResetFilters}
                 onSelectNode={handleSelectNode}
                 onOpenSession={handleOpenSession}
                 onNodeContextMenu={handleOpenContextMenu}

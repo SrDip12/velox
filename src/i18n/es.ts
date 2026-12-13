@@ -1219,6 +1219,16 @@ export const es: Record<MessageKey, string> = {
   "graph.u.toast.keepAwakeDisabled": "{title} volverá a auto-dormirse",
   "graph.u.toast.slept": "{title} puesta a dormir",
   "graph.u.shortcuts.hint": "Flechas: navegar · Enter: abrir · M: mensaje · /: buscar · Esc: cerrar",
+  "graph.u.onboarding.tip": "Consejo: haz clic derecho en un planeta para orquestar, usa las flechas para navegar o pulsa M para escribirle.",
+  "graph.u.onboarding.dismiss": "Ocultar consejo",
+  "graph.u.empty.title": "Todavía no hay equipos",
+  "graph.u.empty.body": "Todavía no hay equipos: marca un líder con la corona en cualquier sesión del dock o del sidebar para armar tu constelación.",
+  "graph.u.empty.pickFirstLeader": "Marcar un líder…",
+  "graph.u.empty.filterTitle": "Ninguna sesión coincide con los filtros activos.",
+  "graph.u.badge.leader": "Líder del equipo",
+  "graph.u.badge.subleader": "Sublíder",
+  "graph.u.badge.sleeping": "Sesión dormida",
+  "graph.u.badge.needsYou": "Esperando tu respuesta",
   // (end of lane U)
 
   // == Lane V keys (phase 2) go below ==

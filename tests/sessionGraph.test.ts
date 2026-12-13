@@ -484,6 +484,150 @@ test("buildSessionGraph preserves team order when a team grows or shrinks", () =
   assert.ok(alphaX2 < betaX2, "Alpha must stay to the left of Beta even when Beta grows larger");
 });
 
+test("buildSessionGraph lays out 36 sessions across 5 multi-level teams quickly and without card or halo overlaps", () => {
+  const sessions: SessionRecord[] = [];
+  const snapNodes: SessionGraphSnapshot["nodes"] = [];
+  const links: SessionGraphSnapshot["links"] = [];
+  const workspaces = ["velox", "api", "mobile", "billing", "docs"];
+
+  // 5 teams × 6-7 sessions (32 on canvas) + 4 unaffiliated in dock = 36 sessions.
+  for (let t = 0; t < 5; t++) {
+    const ws = workspaces[t];
+    const teamSize = t < 2 ? 7 : 6;
+    const leaderId = `t${t}-root`;
+    sessions.push(makeSession(leaderId, `${ws} leader`, { cwd: `C:\\p\\${ws}` }));
+    snapNodes.push({ sessionId: leaderId, leaderId: null, leaderSource: null, independent: false });
+
+    const subId = `t${t}-m1`;
+    for (let m = 1; m < teamSize; m++) {
+      const id = `t${t}-m${m}`;
+      const parent = m >= teamSize - 2 ? subId : leaderId;
+      sessions.push(makeSession(id, `${ws} #${m}`, { cwd: `C:\\p\\${ws}` }));
+      snapNodes.push({
+        sessionId: id,
+        leaderId: parent,
+        leaderSource: m % 2 === 0 ? "inferred" : "explicit",
+        independent: false,
+      });
+      links.push({
+        fromSessionId: parent,
+        toSessionId: id,
+        delivered: m + 2,
+        failed: m === 4 ? 1 : 0,
+        firstAt: "2026-01-01T00:00:00Z",
+        lastAt: "2026-01-01T00:15:00Z",
+        lastPreview: `task ${m}`,
+      });
+    }
+  }
+  for (let d = 0; d < 4; d++) {
+    sessions.push(makeSession(`dock-${d}`, `solo ${d}`, { cwd: `C:\\p\\solo-${d}` }));
+  }
+
+  assert.equal(sessions.length, 36);
+  const snapshot = makeSnapshot({ nodes: snapNodes, links });
+
+  const t0 = performance.now();
+  const g1 = buildSessionGraph(sessions, snapshot);
+  const elapsedMs = performance.now() - t0;
+  const g2 = buildSessionGraph(sessions, snapshot);
+
+  assert.equal(g1.teamCount, 5);
+  assert.equal(g1.nodes.length, 32);
+  assert.equal(g1.dockNodes.length, 4);
+  assert.equal(g1.halos.length, 5);
+  assertNoCircleOverlaps(g1.nodes);
+  assertNoCardOverlaps(g1.nodes);
+  assertNoHaloOverlaps(g1.halos);
+  assert.deepEqual(
+    g1.nodes.map((n) => ({ id: n.id, pos: n.position })),
+    g2.nodes.map((n) => ({ id: n.id, pos: n.position })),
+  );
+  assert.ok(elapsedMs < 150, `Expected 36-session layout < 150ms, took ${elapsedMs.toFixed(1)}ms`);
+});
+
+test("buildSessionGraph handles a large single-leader orbit of 14 vassals without card overlaps", () => {
+  const sessions = [makeSession("boss", "Boss")];
+  const snapNodes: SessionGraphSnapshot["nodes"] = [
+    { sessionId: "boss", leaderId: null, leaderSource: null, independent: false },
+  ];
+  for (let i = 1; i <= 14; i++) {
+    const id = `w-${i}`;
+    sessions.push(makeSession(id, `Worker ${i}`));
+    snapNodes.push({ sessionId: id, leaderId: "boss", leaderSource: "explicit", independent: false });
+  }
+  const graph = buildSessionGraph(sessions, makeSnapshot({ nodes: snapNodes }));
+  assert.equal(graph.nodes.length, 15);
+  assertNoCircleOverlaps(graph.nodes);
+  assertNoCardOverlaps(graph.nodes);
+});
+
+test("buildSessionGraph merges duplicate directed links and ignores self, orphan, and zero-count links", () => {
+  const sessions = [makeSession("a"), makeSession("b")];
+  const snapshot = makeSnapshot({
+    nodes: [
+      { sessionId: "a", leaderId: null, leaderSource: null, independent: false },
+      { sessionId: "b", leaderId: "a", leaderSource: "explicit", independent: false },
+    ],
+    links: [
+      {
+        fromSessionId: "a",
+        toSessionId: "b",
+        delivered: 3,
+        failed: 0,
+        firstAt: "2026-01-01T00:05:00Z",
+        lastAt: "2026-01-01T00:08:00Z",
+        lastPreview: "older",
+      },
+      {
+        fromSessionId: "a",
+        toSessionId: "b",
+        delivered: 2,
+        failed: 1,
+        firstAt: "2026-01-01T00:01:00Z",
+        lastAt: "2026-01-01T00:12:00Z",
+        lastPreview: "newer",
+      },
+      {
+        fromSessionId: "a",
+        toSessionId: "a",
+        delivered: 5,
+        failed: 0,
+        firstAt: "2026-01-01T00:00:00Z",
+        lastAt: "2026-01-01T00:00:00Z",
+        lastPreview: "self",
+      },
+      {
+        fromSessionId: "a",
+        toSessionId: "ghost",
+        delivered: 5,
+        failed: 0,
+        firstAt: "2026-01-01T00:00:00Z",
+        lastAt: "2026-01-01T00:00:00Z",
+        lastPreview: "orphan",
+      },
+      {
+        fromSessionId: "b",
+        toSessionId: "a",
+        delivered: 0,
+        failed: 0,
+        firstAt: "2026-01-01T00:00:00Z",
+        lastAt: "2026-01-01T00:00:00Z",
+        lastPreview: "zero",
+      },
+    ],
+  });
+
+  const graph = buildSessionGraph(sessions, snapshot);
+  assert.equal(graph.edges.length, 1);
+  const edge = graph.edges[0];
+  assert.equal(edge.forward.delivered, 5);
+  assert.equal(edge.forward.failed, 1);
+  assert.equal(edge.forward.firstAt, "2026-01-01T00:01:00Z");
+  assert.equal(edge.lastPreview, "newer");
+  assert.equal(edge.totalMessages, 6);
+});
+
 test("Ctrl+Shift+G is treated as a Velox global shortcut while plain Ctrl+G stays with the terminal", () => {
   assert.equal(TOGGLE_GRAPH_SHORTCUT, "Ctrl+Shift+G");
   const makeKey = (opts: Partial<KeyboardEvent>) =>

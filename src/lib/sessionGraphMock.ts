@@ -3,11 +3,14 @@
  * (a fake message every few seconds while something listens), so the graph view can be
  * built and checked in `pnpm dev` without the Rust backend. */
 import type {
+  AgentKind,
   LocalMessageEvent,
   SessionGraphLink,
   SessionGraphMessage,
   SessionGraphNode,
   SessionGraphSnapshot,
+  SessionRecord,
+  SessionStatus,
 } from "../types/ipc";
 import {
   registerGraphMockOrchestration,
@@ -407,5 +410,233 @@ export function createMockSessionGraph(getSessions: () => MockSessionRef[]) {
         syncTrafficTimer();
       };
     },
+  };
+}
+
+/**
+ * Dev-only preview generator for `?graphStress=36` and `?graphEmpty=1` URL modes.
+ * Lets us verify 30+ session layout, rendering perf, and empty state directly in `pnpm dev`
+ * without touching shared mock files. Tree-shaken from production builds.
+ */
+export function buildDevGraphPreviewOverride(): {
+  mode: "stress" | "empty";
+  sessions: SessionRecord[];
+  snapshot: SessionGraphSnapshot;
+} | null {
+  if (typeof window === "undefined") return null;
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(window.location.search);
+  } catch {
+    return null;
+  }
+
+  if (params.has("graphEmpty")) {
+    const now = new Date().toISOString();
+    const soloSessions: SessionRecord[] = [
+      {
+        id: "empty-1",
+        title: "velox-ui",
+        agentKind: "claude",
+        activeAgent: "claude",
+        presetId: "claude-default",
+        profile: "personal",
+        cwd: "C:\\Users\\dev\\Projects\\velox",
+        status: "running",
+        agentSessionId: null,
+        pid: 1001,
+        memoryMb: 120,
+        createdAt: now,
+        lastActiveAt: now,
+        exitCode: null,
+        shared: false,
+      },
+      {
+        id: "empty-2",
+        title: "api-gateway",
+        agentKind: "agy",
+        activeAgent: "agy",
+        presetId: "agy-default",
+        profile: "trabajo",
+        cwd: "C:\\Users\\dev\\Projects\\api-gateway",
+        status: "running",
+        agentSessionId: null,
+        pid: 1002,
+        memoryMb: 96,
+        createdAt: now,
+        lastActiveAt: now,
+        exitCode: null,
+        shared: false,
+      },
+      {
+        id: "empty-3",
+        title: "billing-refactor",
+        agentKind: "codex",
+        activeAgent: "codex",
+        presetId: "codex-default",
+        profile: null,
+        cwd: "C:\\Users\\dev\\Projects\\billing",
+        status: "sleeping",
+        agentSessionId: null,
+        pid: null,
+        memoryMb: 0,
+        createdAt: now,
+        lastActiveAt: now,
+        exitCode: null,
+        shared: false,
+      },
+    ];
+    return {
+      mode: "empty",
+      sessions: soloSessions,
+      snapshot: { nodes: [], links: [], recent: [], updatedAt: now },
+    };
+  }
+
+  const rawStress = params.get("graphStress");
+  if (rawStress === null) return null;
+  const parsed = Number.parseInt(rawStress, 10);
+  const totalSessions = Number.isFinite(parsed) && parsed >= 10 ? Math.min(60, parsed) : 36;
+
+  const now = new Date().toISOString();
+  const agents: AgentKind[] = ["claude", "agy", "codex", "opencode"];
+  const workspaces = ["velox-core", "api-gateway", "mobile-pwa", "billing-engine", "design-system"];
+  const statuses: SessionStatus[] = ["running", "running", "running", "idle", "blocked", "starting", "sleeping"];
+
+  const sessions: SessionRecord[] = [];
+  const nodes: SessionGraphNode[] = [];
+  const links: SessionGraphLink[] = [];
+  const recent: SessionGraphMessage[] = [];
+
+  const dockCount = 4;
+  const teamSessionsCount = Math.max(6, totalSessions - dockCount);
+  const teamCount = 5;
+  const perTeam = Math.floor(teamSessionsCount / teamCount);
+
+  let seq = 0;
+  for (let tIdx = 0; tIdx < teamCount; tIdx++) {
+    const ws = workspaces[tIdx % workspaces.length];
+    const teamSize = tIdx === teamCount - 1 ? teamSessionsCount - seq : perTeam;
+    const leaderId = `gs-${tIdx}-leader`;
+    seq += 1;
+    sessions.push({
+      id: leaderId,
+      title: `${ws} líder`,
+      agentKind: agents[tIdx % agents.length],
+      activeAgent: agents[tIdx % agents.length],
+      presetId: `${agents[tIdx % agents.length]}-default`,
+      profile: "trabajo",
+      cwd: `C:\\Users\\dev\\Projects\\${ws}`,
+      status: "running",
+      agentSessionId: null,
+      pid: 40000 + seq,
+      memoryMb: 140,
+      createdAt: now,
+      lastActiveAt: now,
+      exitCode: null,
+      shared: false,
+      keepAwake: tIdx % 2 === 0,
+      worktree: {
+        repoRoot: `C:\\Users\\dev\\Projects\\${ws}`,
+        path: `C:\\Users\\dev\\wt\\${ws}-main`,
+        branch: `feat/ronda5-${ws}`,
+        baseBranch: "main",
+      },
+    });
+    nodes.push({ sessionId: leaderId, leaderId: null, leaderSource: null, independent: false });
+
+    let subLeaderId: string | null = null;
+    for (let m = 1; m < teamSize; m++) {
+      seq += 1;
+      const id = `gs-${tIdx}-w${m}`;
+      const kind = agents[(tIdx + m) % agents.length];
+      const st = statuses[(tIdx * 3 + m) % statuses.length];
+      const parentId = subLeaderId && m >= teamSize - 2 && teamSize >= 6 ? subLeaderId : leaderId;
+      if (m === 1 && teamSize >= 6) subLeaderId = id;
+
+      sessions.push({
+        id,
+        title: `${ws} #${m}`,
+        agentKind: kind,
+        activeAgent: kind,
+        presetId: `${kind}-default`,
+        profile: null,
+        cwd: `C:\\Users\\dev\\Projects\\${ws}`,
+        status: st,
+        agentSessionId: null,
+        pid: st === "sleeping" ? null : 40000 + seq,
+        memoryMb: st === "sleeping" ? 0 : 72 + ((seq * 19) % 110),
+        createdAt: now,
+        lastActiveAt: now,
+        exitCode: null,
+        shared: false,
+        keepAwake: m === 1 && tIdx < 3,
+        worktree:
+          m % 2 === 1
+            ? {
+                repoRoot: `C:\\Users\\dev\\Projects\\${ws}`,
+                path: `C:\\Users\\dev\\wt\\${id}`,
+                branch: `feat/${ws}-task-${m}`,
+                baseBranch: "main",
+              }
+            : null,
+      });
+      nodes.push({
+        sessionId: id,
+        leaderId: parentId,
+        leaderSource: m % 3 === 0 ? "inferred" : "explicit",
+        independent: false,
+      });
+
+      const delivered = 2 + ((tIdx + m) % 7);
+      const preview = SAMPLE_TEXTS[(tIdx + m) % SAMPLE_TEXTS.length];
+      const at = minutesAgo(1 + ((tIdx * 5 + m * 2) % 24));
+      links.push({
+        fromSessionId: parentId,
+        toSessionId: id,
+        delivered,
+        failed: m === 4 ? 1 : 0,
+        firstAt: minutesAgo(45),
+        lastAt: at,
+        lastPreview: preview,
+      });
+      recent.push({
+        id: `gs-msg-${tIdx}-${m}`,
+        fromSessionId: parentId,
+        toSessionId: id,
+        status: m === 4 ? "failed" : "delivered",
+        preview,
+        at,
+      });
+    }
+  }
+
+  for (let d = 0; d < dockCount; d++) {
+    const kind = agents[d % agents.length];
+    const ws = workspaces[(d + 2) % workspaces.length];
+    sessions.push({
+      id: `gs-dock-${d}`,
+      title: `solo-${ws}-${d + 1}`,
+      agentKind: kind,
+      activeAgent: kind,
+      presetId: `${kind}-default`,
+      profile: null,
+      cwd: `C:\\Users\\dev\\Projects\\${ws}`,
+      status: d % 2 === 0 ? "sleeping" : "idle",
+      agentSessionId: null,
+      pid: d % 2 === 0 ? null : 49000 + d,
+      memoryMb: d % 2 === 0 ? 0 : 64,
+      createdAt: now,
+      lastActiveAt: now,
+      exitCode: null,
+      shared: false,
+    });
+  }
+
+  recent.sort((a, b) => b.at.localeCompare(a.at));
+  return {
+    mode: "stress",
+    sessions,
+    snapshot: { nodes, links, recent, updatedAt: now },
   };
 }

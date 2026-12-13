@@ -329,10 +329,11 @@ export const ConstellationNode = memo(function ConstellationNode({
 
         {node.isLeader && (
           <span
-            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-border,var(--velox-border-strong))] shadow-sm ${
+            className={`absolute left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-border,var(--velox-border-strong))] shadow-sm ${
               isLeader ? "-top-4 w-6 h-6" : "-top-3.5 w-5 h-5"
             }`}
-            aria-hidden="true"
+            title={isLeader ? t("graph.u.badge.leader") : t("graph.u.badge.subleader")}
+            aria-label={isLeader ? t("graph.u.badge.leader") : t("graph.u.badge.subleader")}
           >
             <Crown
               className={`${isLeader ? "w-3.5 h-3.5" : "w-3 h-3"} text-[var(--velox-warning-text)]`}
@@ -341,19 +342,28 @@ export const ConstellationNode = memo(function ConstellationNode({
         )}
 
         {state === "sleeping" && (
-          <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] flex items-center justify-center">
+          <span
+            className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] flex items-center justify-center"
+            title={t("graph.u.badge.sleeping")}
+            aria-label={t("graph.u.badge.sleeping")}
+          >
             <Moon className="w-2.5 h-2.5 text-[var(--velox-ink-muted)]" />
           </span>
         )}
         {state === "needsYou" && (
-          <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-text)] flex items-center justify-center">
+          <span
+            className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-text)] flex items-center justify-center"
+            title={t("graph.u.badge.needsYou")}
+            aria-label={t("graph.u.badge.needsYou")}
+          >
             <AlertCircle className="w-2.5 h-2.5 text-[var(--velox-warning-text)]" />
           </span>
         )}
         {keepAwake && state !== "sleeping" && (
           <span
-            className="pointer-events-none absolute -top-0.5 -right-1 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-text)] flex items-center justify-center"
+            className="absolute -top-0.5 -right-1 w-4 h-4 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-warning-text)] flex items-center justify-center"
             title={t("graph.u.keepAwake")}
+            aria-label={t("graph.u.keepAwake")}
           >
             <Sun className="w-2.5 h-2.5 text-[var(--velox-warning-text)]" />
           </span>

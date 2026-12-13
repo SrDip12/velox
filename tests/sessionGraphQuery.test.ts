@@ -179,3 +179,65 @@ test("findDirectionalNeighbor navigates spatially with arrow keys and picks root
   // Going left from rightmost returns to leader.
   assert.equal(findDirectionalNeighbor(nodes, "vassal-right", "left"), "leader");
 });
+
+test("filterGraphNodeIds handles starting/error/exited state buckets and combined filters", () => {
+  const sessions = [
+    makeSession("s1", "Portal QA", {
+      cwd: "C:\\proj\\portal",
+      agentKind: "codex",
+      activeAgent: "codex",
+      status: "starting",
+    }),
+    makeSession("s2", "Portal Crash", {
+      cwd: "C:\\proj\\portal",
+      agentKind: "codex",
+      activeAgent: "codex",
+      status: "exited",
+      exitCode: 1,
+    }),
+    makeSession("s3", "Portal Waiting", {
+      cwd: "C:\\proj\\portal",
+      agentKind: "claude",
+      activeAgent: "claude",
+      status: "running",
+    }),
+  ];
+  const graph = buildSessionGraph(sessions, makeSnapshot());
+  const activity = { s1: null, s2: null, s3: "idle" as const };
+
+  // "starting" groups into "working" filter; "exited/error" groups into "sleeping" filter.
+  assert.deepEqual(
+    [...filterGraphNodeIds(graph.allNodes, { ...EMPTY_GRAPH_FILTERS, state: "working" }, activity)],
+    ["s1"],
+  );
+  assert.deepEqual(
+    [...filterGraphNodeIds(graph.allNodes, { ...EMPTY_GRAPH_FILTERS, state: "sleeping" }, activity)],
+    ["s2"],
+  );
+  assert.deepEqual(
+    [
+      ...filterGraphNodeIds(
+        graph.allNodes,
+        { query: "PORTAL", workspace: "portal", agent: "claude", state: "waiting" },
+        activity,
+      ),
+    ],
+    ["s3"],
+  );
+});
+
+test("findDirectionalNeighbor stays stable across a 36-node layout in all 4 directions", () => {
+  const nodes = Array.from({ length: 36 }, (_, i) => ({
+    id: `n-${i}`,
+    role: (i % 6 === 0 ? "leader" : "vassal") as "leader" | "vassal",
+    position: { x: (i % 6) * 260, y: Math.floor(i / 6) * 180 },
+  }));
+
+  let cur = findDirectionalNeighbor(nodes, null, "right");
+  assert.equal(cur, "n-0");
+  for (const dir of ["right", "down", "down", "left", "up", "right"] as const) {
+    const next = findDirectionalNeighbor(nodes, cur, dir);
+    assert.ok(next !== null && nodes.some((n) => n.id === next));
+    cur = next;
+  }
+});
