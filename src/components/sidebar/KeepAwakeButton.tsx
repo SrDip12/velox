@@ -7,7 +7,7 @@ import type { SessionRecord } from "../../types/ipc";
 import { useT } from "../../i18n";
 import { setKeepAwake } from "../../lib/keepAwake";
 import { isKeepAwake } from "../../lib/keepAwakeModel";
-import { Badge, IconButton } from "../ui";
+import { IconButton } from "../ui";
 
 interface KeepAwakeProps {
   session: Pick<SessionRecord, "id" | "keepAwake">;
@@ -34,13 +34,19 @@ export const KeepAwakeButton = memo(function KeepAwakeButton({ session }: KeepAw
   );
 });
 
-/** Small always-visible mark while the session is pinned (hidden on hover, where the toggle is). */
+/** Always-visible 20px mark while the session is pinned; lives in the row's persistent indicator
+ *  column (hidden on hover, where the toggle takes over). */
 export const KeepAwakeIndicator = memo(function KeepAwakeIndicator({ session }: KeepAwakeProps) {
   const t = useT();
   if (!isKeepAwake(session)) return null;
   return (
-    <span role="img" aria-label={t("keepAwake.indicator")} className="flex">
-      <Badge tone="accent" icon={<Coffee />} title={t("keepAwake.indicator")} />
+    <span
+      role="img"
+      aria-label={t("keepAwake.indicator")}
+      title={t("keepAwake.indicator")}
+      className="h-5 w-5 flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-accent-soft)] bg-[var(--velox-accent)]/14"
+    >
+      <Coffee className="w-3 h-3" />
     </span>
   );
 });

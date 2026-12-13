@@ -947,7 +947,7 @@ export const Sidebar = memo(function Sidebar({
       <div
         ref={listScrollRef}
         style={{ contain: "layout style" }}
-        className="flex-1 overflow-y-auto px-2 py-2 space-y-1"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-2 space-y-1"
       >
         {workspaceView ? (
           <>

@@ -20,6 +20,8 @@ import {
 } from "../team/SidebarHierarchyMarks";
 // == Lane I ==
 import { WorktreeBranchChip } from "../changes/WorktreeBranchChip";
+// == Lane T ==
+import { OverflowMark, ProfileMark } from "./RowMarks";
 import { KeepAwakeButton, KeepAwakeIndicator } from "./KeepAwakeButton"; // == Lane S ==
 
 const WORKING_ACCENT: Record<AgentKind, string> = {
@@ -374,23 +376,8 @@ export const SessionRow = memo(function SessionRow({
             >
               {session.title}
             </span>
-            {session.profile && (
-              <span
-                className="shrink-0 px-1.5 py-[1px] rounded-[var(--velox-radius-sm)] text-[10px] font-medium leading-[1.2]"
-                style={{
-                  backgroundColor:
-                    session.profile === "trabajo"
-                      ? "var(--velox-profile-work-bg)"
-                      : "var(--velox-profile-other-bg)",
-                  color:
-                    session.profile === "trabajo"
-                      ? "var(--velox-profile-work)"
-                      : "var(--velox-profile-other)",
-                }}
-              >
-                {session.profile}
-              </span>
-            )}
+            {/* == Lane T: compact marks, the name owns line 1 == */}
+            {session.profile && <ProfileMark profile={session.profile} />}
             {vassalCount > 0 && (
               <LeaderBadge
                 vassalCount={vassalCount}
@@ -402,7 +389,7 @@ export const SessionRow = memo(function SessionRow({
 
         <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
           <span
-            className={`truncate text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)] flex-1 min-w-0 ${
+            className={`truncate text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)] flex-1 min-w-[3.5rem] ${
               subtitleIsPath ? "font-mono" : ""
             }`}
           >
@@ -426,25 +413,50 @@ export const SessionRow = memo(function SessionRow({
             </span>
           )}
 
-          {crossGroupLeader && leaderTitle && (
-            <CrossGroupLeaderChip leaderTitle={leaderTitle} leaderSource={leaderSource} />
-          )}
-
-          {/* == Lane I: extra session badges (e.g. worktree branch chip) == */}
-          {session.worktree && <WorktreeBranchChip worktree={session.worktree} />}
+          {/* == Lane T: at most one meta chip on line 2; the rest collapse into "+N" == */}
+          {(() => {
+            const showLeader = crossGroupLeader && !!leaderTitle;
+            const wt = session.worktree;
+            if (wt) {
+              return (
+                <>
+                  {/* == Lane I: extra session badges (e.g. worktree branch chip) == */}
+                  <WorktreeBranchChip worktree={wt} compact />
+                  {showLeader && (
+                    <OverflowMark
+                      count={1}
+                      title={
+                        leaderSource === "inferred"
+                          ? t("team.hierarchy.reportsToInferred", { leader: leaderTitle! })
+                          : t("team.hierarchy.reportsTo", { leader: leaderTitle! })
+                      }
+                    />
+                  )}
+                </>
+              );
+            }
+            return showLeader ? (
+              <CrossGroupLeaderChip leaderTitle={leaderTitle!} leaderSource={leaderSource} />
+            ) : null;
+          })()}
         </div>
       </div>
 
-      {/* Persistent shared indicator or keyboard shortcut hint when focused */}
-      {((teamEnabled && session.shared) || shortcutIndex !== undefined || session.keepAwake) && (
-        <div className="shrink-0 flex items-center gap-1 group-hover:hidden group-focus-within:hidden">
-          {/* == Lane S == */}
-          <KeepAwakeIndicator session={session} />
-          {shortcutIndex !== undefined && (
-            <span className="text-[10px] font-mono text-[var(--velox-ink-faint)] opacity-0 group-focus-visible:opacity-100">
-              ^{shortcutIndex}
-            </span>
-          )}
+      {/* Keyboard shortcut hint when focused: overlaid, so it never reserves row width. */}
+      {shortcutIndex !== undefined && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-1.5 top-1 text-[10px] font-mono text-[var(--velox-ink-faint)] opacity-0 group-focus-visible:opacity-100"
+        >
+          ^{shortcutIndex}
+        </span>
+      )}
+
+      {/* == Lane T: persistent indicator slot (fixed 20px column, only when something is on).
+          Lane S: the KeepAwakeButton's "pinned awake" indicator goes here too. == */}
+      {((teamEnabled && session.shared) || session.keepAwake) && (
+        <div className="shrink-0 w-5 flex flex-col items-center justify-center gap-0.5 group-hover:hidden group-focus-within:hidden">
+          <KeepAwakeIndicator session={session} /> {/* == Lane S == */}
           {teamEnabled && session.shared && (
             <span
               title={t("sidebar.share.stop")}
@@ -486,9 +498,9 @@ export const SessionRow = memo(function SessionRow({
           <LeaderHoverButton isLeader={vassalCount > 0} onOpen={handleOpenPicker} />
         )}
 
-        {/* == Lane S == */}
+        {/* == Lane T: hover actions are an overlay (no layout cost); Lane S's
+            KeepAwakeButton fits here as one more 24px button, before sleep/wake. == */}
         <KeepAwakeButton session={session} />
-
         {isSleeping || session.status === "exited" ? (
           <button
             type="button"
