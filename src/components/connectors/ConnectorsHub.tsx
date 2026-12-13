@@ -14,10 +14,10 @@ import {
 import type { ConnectorPack, ConnectorsOverview } from "../../lib/connectorsTypes";
 import { IconButton, ModalShell } from "../ui";
 import { publishConnectors } from "./attentionStore";
-import { ConnectorDialog } from "./ConnectorDialog";
+import { ConnectorDetail } from "./ConnectorDetail";
 import { CustomConnectorForm } from "./CustomConnectorForm";
 import { categoryLabel } from "./hubBits";
-import type { OpenConnector } from "./HubCards";
+import type { OpenConnector, OpenIntent } from "./HubCards";
 import { HubNav, type HubSection } from "./HubNav";
 import { PackRunBar } from "./HubPacks";
 import {
@@ -52,6 +52,7 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [section, setSection] = useState<HubSection>({ kind: "discover" });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [openIntent, setOpenIntent] = useState<OpenIntent>("open");
   const [overlay, setOverlay] = useState<"custom" | "import" | null>(null);
   const [run, setRun] = useState<PackRun | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -114,8 +115,9 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [section, query]);
 
-  const openConnector = useCallback<OpenConnector>((id) => {
+  const openConnector = useCallback<OpenConnector>((id, intent) => {
     setOverlay(null);
+    setOpenIntent(intent);
     setSelectedId(id);
   }, []);
 
@@ -134,6 +136,7 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
       if (!next) return;
       setOverlay(null);
       setRun(next);
+      setOpenIntent("connect");
       setSelectedId(next.queue[0]);
     },
     [overview],
@@ -143,6 +146,7 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
     if (!run) return;
     const next = advancePackRun(run);
     setRun(next);
+    setOpenIntent("connect");
     setSelectedId(next ? next.queue[next.index] : null);
   }, [run]);
 
@@ -152,6 +156,7 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
       await refresh();
       setOverlay(null);
       setQuery("");
+      setOpenIntent("connect");
       setSelectedId(id);
     },
     [refresh],
@@ -287,10 +292,11 @@ export function ConnectorsHub({ onClose }: { onClose: () => void }) {
             <ImportFromClaude onClose={() => setOverlay(null)} onImported={(id) => void openNew(id)} />
           )}
           {selected && overview && (
-            <ConnectorDialog
+            <ConnectorDetail
               key={selected.id}
               connector={selected}
               targets={overview.targets}
+              intent={openIntent}
               onClose={closeDetail}
               onOverview={setOverview}
               onRemoved={closeDetail}

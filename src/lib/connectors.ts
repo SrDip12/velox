@@ -1,5 +1,12 @@
 /** Pure helpers for the Connectors panel (no React, tested in node). */
-import type { ConnectorInfo, ConnectorPack, ConnectorTarget, Localized } from "./connectorsTypes.ts";
+import type {
+  ConnectorInfo,
+  ConnectorLogLine,
+  ConnectorPack,
+  ConnectorTarget,
+  ConnectorTool,
+  Localized,
+} from "./connectorsTypes.ts";
 
 /** Window event that opens the panel (Command Palette, Ctrl+Shift+K, future buttons). */
 export const OPEN_CONNECTORS_EVENT = "velox:open-connectors";
@@ -319,4 +326,339 @@ export function nextCardIndex(
     }
   });
   return best;
+}
+
+// ===================== Round 5 detail & playground helpers (lane R) =====================
+
+export type DetailTab = "overview" | "tools" | "logs" | "settings";
+
+/**
+ * Which tab a connector opens on: when connecting or fixing an error on a connector that needs
+ * fields (tokens, folders), go straight to Settings; otherwise start on Overview.
+ */
+export function initialDetailTab(
+  connector: Pick<ConnectorInfo, "state" | "fields">,
+  intent: "connect" | "open",
+): DetailTab {
+  if (connector.fields.length > 0 && (intent === "connect" || connector.state === "error")) {
+    return "settings";
+  }
+  return "overview";
+}
+
+export type SchemaFieldKind = "string" | "number" | "integer" | "boolean" | "enum" | "array" | "json";
+export type PrimitiveItemType = "string" | "number" | "integer" | "boolean";
+
+export interface SchemaField {
+  name: string;
+  kind: SchemaFieldKind;
+  required: boolean;
+  description?: string;
+  defaultValue?: unknown;
+  enumValues?: (string | number | boolean)[];
+  itemType?: PrimitiveItemType;
+  minimum?: number;
+  maximum?: number;
+}
+
+type JsonObject = Record<string, unknown>;
+
+function isPlainObject(v: unknown): v is JsonObject {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function primarySchemaType(rawType: unknown): string | null {
+  if (typeof rawType === "string") return rawType;
+  if (Array.isArray(rawType)) {
+    const nonNull = rawType.find((x): x is string => typeof x === "string" && x !== "null");
+    return nonNull ?? null;
+  }
+  return null;
+}
+
+function asPrimitiveItemType(raw: unknown): PrimitiveItemType | null {
+  const t = primarySchemaType(raw);
+  if (t === "string" || t === "number" || t === "integer" || t === "boolean") return t;
+  return null;
+}
+
+/**
+ * Turns an MCP tool's JSON Schema `inputSchema` into form fields for the playground.
+ * Handles string, number, integer, boolean, enum, simple primitive arrays, and falls back
+ * per-field to raw JSON for nested objects / complex schemas.
+ */
+export function schemaFields(inputSchema: unknown): { fields: SchemaField[]; hasComplex: boolean } {
+  if (!isPlainObject(inputSchema)) return { fields: [], hasComplex: false };
+  const props = inputSchema.properties;
+  if (!isPlainObject(props)) return { fields: [], hasComplex: false };
+  const requiredSet = new Set(
+    Array.isArray(inputSchema.required)
+      ? inputSchema.required.filter((r): r is string => typeof r === "string")
+      : [],
+  );
+
+  const fields: SchemaField[] = [];
+  let hasComplex = false;
+
+  for (const [name, rawDef] of Object.entries(props)) {
+    const def = isPlainObject(rawDef) ? rawDef : {};
+    const required = requiredSet.has(name);
+    const description = typeof def.description === "string" ? def.description : undefined;
+    const defaultValue = "default" in def ? def.default : undefined;
+    const minimum = typeof def.minimum === "number" ? def.minimum : undefined;
+    const maximum = typeof def.maximum === "number" ? def.maximum : undefined;
+
+    if (
+      Array.isArray(def.enum) &&
+      def.enum.length > 0 &&
+      def.enum.every(
+        (v): v is string | number | boolean =>
+          typeof v === "string" || typeof v === "number" || typeof v === "boolean",
+      )
+    ) {
+      fields.push({ name, kind: "enum", required, description, defaultValue, enumValues: def.enum });
+      continue;
+    }
+
+    const type = primarySchemaType(def.type);
+    if (type === "string" || type === "number" || type === "integer" || type === "boolean") {
+      fields.push({ name, kind: type, required, description, defaultValue, minimum, maximum });
+      continue;
+    }
+
+    if (type === "array") {
+      const items = isPlainObject(def.items) ? def.items : null;
+      const itemType = items ? asPrimitiveItemType(items.type) : "string";
+      if (itemType) {
+        fields.push({ name, kind: "array", required, description, defaultValue, itemType });
+        continue;
+      }
+    }
+
+    hasComplex = true;
+    fields.push({ name, kind: "json", required, description, defaultValue });
+  }
+
+  return { fields, hasComplex };
+}
+
+/** Initial text-form state populated from each field's schema default (empty when absent). */
+export function initialSchemaValues(fields: readonly SchemaField[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    if (f.defaultValue === undefined || f.defaultValue === null) {
+      out[f.name] = "";
+    } else if (f.kind === "array" && Array.isArray(f.defaultValue)) {
+      out[f.name] = f.defaultValue.map((x) => String(x)).join(", ");
+    } else if (f.kind === "json") {
+      out[f.name] = JSON.stringify(f.defaultValue, null, 2);
+    } else {
+      out[f.name] = String(f.defaultValue);
+    }
+  }
+  return out;
+}
+
+export type FieldBuildError = "required" | "number" | "integer" | "boolean" | "json";
+
+/** Validates and coerces playground form strings into the typed JSON object sent to `call_connector_tool`. */
+export function buildToolArgs(
+  fields: readonly SchemaField[],
+  values: Record<string, string>,
+): { ok: true; args: Record<string, unknown> } | { ok: false; errors: Record<string, FieldBuildError> } {
+  const args: Record<string, unknown> = {};
+  const errors: Record<string, FieldBuildError> = {};
+
+  for (const f of fields) {
+    const raw = values[f.name] ?? "";
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      if (f.required) errors[f.name] = "required";
+      continue;
+    }
+
+    if (f.kind === "string") {
+      args[f.name] = raw;
+    } else if (f.kind === "number") {
+      const n = Number(trimmed);
+      if (!Number.isFinite(n)) errors[f.name] = "number";
+      else args[f.name] = n;
+    } else if (f.kind === "integer") {
+      const n = Number(trimmed);
+      if (!Number.isInteger(n)) errors[f.name] = "integer";
+      else args[f.name] = n;
+    } else if (f.kind === "boolean") {
+      if (trimmed === "true") args[f.name] = true;
+      else if (trimmed === "false") args[f.name] = false;
+      else errors[f.name] = "boolean";
+    } else if (f.kind === "enum") {
+      const matched = f.enumValues?.find((v) => String(v) === trimmed);
+      args[f.name] = matched !== undefined ? matched : raw;
+    } else if (f.kind === "array") {
+      const parts = trimmed
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (parts.length === 0) {
+        if (f.required) errors[f.name] = "required";
+        continue;
+      }
+      if (f.itemType === "number") {
+        const nums = parts.map(Number);
+        if (nums.some((n) => !Number.isFinite(n))) errors[f.name] = "number";
+        else args[f.name] = nums;
+      } else if (f.itemType === "integer") {
+        const ints = parts.map(Number);
+        if (ints.some((n) => !Number.isInteger(n))) errors[f.name] = "integer";
+        else args[f.name] = ints;
+      } else if (f.itemType === "boolean") {
+        const bools: boolean[] = [];
+        let bad = false;
+        for (const p of parts) {
+          if (p === "true") bools.push(true);
+          else if (p === "false") bools.push(false);
+          else bad = true;
+        }
+        if (bad) errors[f.name] = "boolean";
+        else args[f.name] = bools;
+      } else {
+        args[f.name] = parts;
+      }
+    } else {
+      try {
+        args[f.name] = JSON.parse(trimmed);
+      } catch {
+        errors[f.name] = "json";
+      }
+    }
+  }
+
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, args };
+}
+
+/** Parses raw JSON playground input; blank input means `{}` (no arguments). */
+export function parseRawToolArgs(
+  text: string,
+): { ok: true; args: Record<string, unknown> } | { ok: false; error: "invalidJson" | "notObject" } {
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: true, args: {} };
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (!isPlainObject(parsed)) return { ok: false, error: "notObject" };
+    return { ok: true, args: parsed };
+  } catch {
+    return { ok: false, error: "invalidJson" };
+  }
+}
+
+export type ToolRisk = "readOnly" | "destructive" | "write";
+
+/** Classifies a tool from its MCP annotations. Destructive always wins; omitted hints are treated as write. */
+export function toolRisk(tool: Pick<ConnectorTool, "annotations">): ToolRisk {
+  if (tool.annotations?.destructiveHint === true) return "destructive";
+  if (tool.annotations?.readOnlyHint === true) return "readOnly";
+  return "write";
+}
+
+/** Playground asks for confirmation before running any tool that is not explicitly readOnly. */
+export function needsToolConfirmation(tool: Pick<ConnectorTool, "annotations">): boolean {
+  return toolRisk(tool) !== "readOnly";
+}
+
+/** Multi-word accent-folded search across a connector's tool list. */
+export function filterTools(tools: readonly ConnectorTool[], query: string): ConnectorTool[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...tools];
+  return tools.filter((tool) => {
+    const hay = fold([tool.name, tool.title ?? "", tool.description ?? ""].join(" "));
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+export type LogStreamFilter = "all" | "stderr" | "event";
+
+export function filterLogLines(
+  lines: readonly ConnectorLogLine[],
+  query: string,
+  stream: LogStreamFilter,
+): ConnectorLogLine[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  return lines.filter((line) => {
+    if (stream !== "all" && line.stream !== stream) return false;
+    if (words.length === 0) return true;
+    const hay = fold(`${line.stream} ${line.text}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+/** Formats an ISO timestamp as local `HH:MM:SS` for compact log display. */
+export function formatLogTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+export function formatLogsForCopy(lines: readonly ConnectorLogLine[]): string {
+  return lines.map((l) => `[${l.at}] [${l.stream}] ${l.text}`).join("\n");
+}
+
+export interface RelativeDuration {
+  unit: "s" | "m" | "h" | "d";
+  value: number;
+}
+
+/** Elapsed time since an ISO timestamp, quantized for compact runtime metric display. */
+export function durationSince(iso: string | null | undefined, nowMs: number): RelativeDuration | null {
+  if (!iso) return null;
+  const start = Date.parse(iso);
+  if (Number.isNaN(start)) return null;
+  const sec = Math.max(0, Math.floor((nowMs - start) / 1000));
+  if (sec < 60) return { unit: "s", value: sec };
+  const min = Math.floor(sec / 60);
+  if (min < 60) return { unit: "m", value: min };
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return { unit: "h", value: hours };
+  return { unit: "d", value: Math.floor(hours / 24) };
+}
+
+export function formatLatency(ms: number | null | undefined): string | null {
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return null;
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+export type JsonTokenKind = "key" | "string" | "number" | "boolean" | "null" | "punct";
+export interface JsonToken {
+  kind: JsonTokenKind;
+  text: string;
+}
+
+/** Lightweight JSON tokenizer for playground result highlighting (no dependencies, safe on any string). */
+export function tokenizeJson(text: string): JsonToken[] | null {
+  try {
+    JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const tokens: JsonToken[] = [];
+  const re =
+    /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+  let last = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > last) tokens.push({ kind: "punct", text: text.slice(last, m.index) });
+    if (m[1] !== undefined) {
+      tokens.push({ kind: m[2] ? "key" : "string", text: m[1] });
+      if (m[2]) tokens.push({ kind: "punct", text: m[2] });
+    } else if (m[3] !== undefined) {
+      tokens.push({ kind: "boolean", text: m[3] });
+    } else if (m[4] !== undefined) {
+      tokens.push({ kind: "null", text: m[4] });
+    } else if (m[5] !== undefined) {
+      tokens.push({ kind: "number", text: m[5] });
+    }
+    last = re.lastIndex;
+  }
+  if (last < text.length) tokens.push({ kind: "punct", text: text.slice(last) });
+  return tokens;
 }

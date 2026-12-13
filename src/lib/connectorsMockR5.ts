@@ -27,9 +27,30 @@ const SAMPLE_TOOLS: ConnectorToolsResult["tools"] = [
       type: "object",
       properties: {
         query: { type: "string", description: "Search query, e.g. is:open label:bug" },
-        perPage: { type: "number", description: "Results per page (max 100)", default: 20 },
+        state: {
+          type: "string",
+          enum: ["open", "closed", "all"],
+          default: "open",
+          description: "Filter by issue state.",
+        },
+        perPage: { type: "integer", description: "Results per page (1-100)", default: 20, minimum: 1, maximum: 100 },
+        includeDrafts: { type: "boolean", description: "Include draft pull requests.", default: false },
       },
       required: ["query"],
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  {
+    name: "get_repository",
+    title: "Get repository",
+    description: "Read repository metadata, default branch and open counts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        owner: { type: "string", description: "Repository owner or organization" },
+        repo: { type: "string", description: "Repository name" },
+      },
+      required: ["owner", "repo"],
     },
     annotations: { readOnlyHint: true },
   },
@@ -43,8 +64,8 @@ const SAMPLE_TOOLS: ConnectorToolsResult["tools"] = [
         owner: { type: "string" },
         repo: { type: "string" },
         title: { type: "string" },
-        body: { type: "string" },
-        labels: { type: "array", items: { type: "string" } },
+        body: { type: "string", description: "Markdown body for the issue." },
+        labels: { type: "array", items: { type: "string" }, description: "Labels to apply." },
       },
       required: ["owner", "repo", "title"],
     },
@@ -52,10 +73,15 @@ const SAMPLE_TOOLS: ConnectorToolsResult["tools"] = [
   },
   {
     name: "delete_branch",
-    description: "Delete a branch. Cannot be undone.",
+    title: "Delete branch",
+    description: "Delete a branch permanently. Cannot be undone.",
     inputSchema: {
       type: "object",
-      properties: { owner: { type: "string" }, repo: { type: "string" }, branch: { type: "string" } },
+      properties: {
+        owner: { type: "string" },
+        repo: { type: "string" },
+        branch: { type: "string", description: "Branch ref to remove" },
+      },
       required: ["owner", "repo", "branch"],
     },
     annotations: { destructiveHint: true },
@@ -275,14 +301,29 @@ export function createConnectorsMockR5({ load, setConnectors, customEntry }: Con
       await delay(150);
       const now = Date.now();
       return [
-        { at: new Date(now - 60_000).toISOString(), stream: "event", text: `Started ${id} (pid 4242)` },
-        { at: new Date(now - 59_000).toISOString(), stream: "stderr", text: "Server running on stdio" },
-        { at: new Date(now - 30_000).toISOString(), stream: "stderr", text: "tools/call search_issues 412ms" },
+        { at: new Date(now - 180_000).toISOString(), stream: "event", text: `Started ${id} gateway worker (pid 4242)` },
+        { at: new Date(now - 178_000).toISOString(), stream: "stderr", text: "MCP server ready on stdio (protocol 2025-03-26)" },
+        { at: new Date(now - 140_000).toISOString(), stream: "stderr", text: "tools/list -> 4 tools cached (84ms)" },
+        { at: new Date(now - 95_000).toISOString(), stream: "stderr", text: "tools/call search_issues -> ok (412ms, 14 items)" },
+        { at: new Date(now - 42_000).toISOString(), stream: "event", text: "Health check passed (61.4 MB RSS)" },
+        { at: new Date(now - 18_000).toISOString(), stream: "stderr", text: "tools/call get_repository -> ok (196ms)" },
       ];
     },
-    restartConnector: async (_id: string): Promise<ConnectorsOverview> => {
+    restartConnector: async (id: string): Promise<ConnectorsOverview> => {
       await delay(500);
-      return load();
+      const now = new Date().toISOString();
+      return setConnectors((list) =>
+        list.map((c) =>
+          c.id === id
+            ? {
+                ...c,
+                state: "on",
+                error: undefined,
+                runtime: { ...c.runtime, running: true, startedAt: now, health: "ok", lastError: null },
+              }
+            : c,
+        ),
+      );
     },
     searchConnectorRegistry: async (query: string, _cursor: string | null): Promise<RegistrySearchResult> => {
       await delay(450);
