@@ -1144,6 +1144,24 @@ export const es: Record<MessageKey, string> = {
   // (end of lane R)
 
   // == Lane S keys (keep awake + settings) go below ==
+  "keepAwake.button.enable": "Mantener siempre despierta (no se hiberna)",
+  "keepAwake.button.disable": "Siempre despierta: no se hiberna nunca. Haz clic para permitir que se hiberne",
+  "keepAwake.indicator": "Siempre despierta: no se hiberna nunca",
+  "keepAwake.menu": "Mantener siempre despierta",
+  "keepAwake.palette.enable": "Mantener despierta la sesión actual",
+  "keepAwake.palette.enable.sub": "{title} no se hibernará sola y despertará al abrir Velox",
+  "keepAwake.palette.disable": "Permitir que se hiberne la sesión actual",
+  "keepAwake.palette.disable.sub": "{title} vuelve a hibernarse sola cuando esté inactiva",
+  "keepAwake.sleepIdle.tooltip": "Las sesiones siempre despiertas no se tocan",
+  "keepAwake.error": "No se pudo cambiar \"siempre despierta\": {error}",
+  "keepAwake.settings.never": "Nunca",
+  "keepAwake.settings.hibernateDesc": "Duerme las sesiones sin actividad después de este tiempo para liberar RAM. Las siempre despiertas no se tocan.",
+  "keepAwake.settings.title": "Sesiones siempre despiertas",
+  "keepAwake.settings.desc": "No se hibernan nunca y despiertan solas al abrir Velox. Cada una sigue usando RAM mientras está despierta.",
+  "keepAwake.settings.ramNow": "Usando {mb} MB ahora",
+  "keepAwake.settings.empty": "Todavía no hay sesiones fijadas. Usa el ícono de café en una sesión de la barra lateral o su menú contextual.",
+  "keepAwake.settings.remove": "Quitar",
+  "keepAwake.settings.removeAria": "Permitir que {title} vuelva a hibernarse",
   // (end of lane S)
 
   // == Lane T keys (aesthetics + themes) go below ==

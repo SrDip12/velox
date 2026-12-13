@@ -44,6 +44,8 @@ import {
 import { AgentIcon } from "./icons/AgentIcons";
 import { requestMobilePairing } from "./mobile/mobileSettings"; // Lane L
 import { Smartphone } from "lucide-react"; // Lane L
+import { Coffee } from "lucide-react"; // == Lane S ==
+import { setKeepAwake } from "../lib/keepAwake"; // == Lane S ==
 import {
   FIND_IN_TERMINAL_SHORTCUT,
   TOGGLE_CHANGES_SHORTCUT,
@@ -298,6 +300,27 @@ export function CommandPalette({
       icon: <Moon className="w-4 h-4 text-[var(--velox-accent-soft)]" />,
       run: onSleepIdle,
     });
+
+    // == Lane S ==
+    if (activeSession) {
+      const pinned = activeSession.keepAwake === true;
+      out.push({
+        id: "action:keep-awake",
+        section: "session",
+        label: pinned ? t("keepAwake.palette.disable") : t("keepAwake.palette.enable"),
+        subtitle: pinned
+          ? t("keepAwake.palette.disable.sub", { title: activeSession.title })
+          : t("keepAwake.palette.enable.sub", { title: activeSession.title }),
+        keywords:
+          "keep awake always pin never sleep hibernate caffeine coffee mantener despierta siempre fijar nunca hibernar cafe",
+        icon: (
+          <Coffee
+            className={`w-4 h-4 ${pinned ? "text-[var(--velox-ink-secondary)]" : "text-[var(--velox-accent-soft)]"}`}
+          />
+        ),
+        run: () => void setKeepAwake(activeSession.id, !pinned),
+      });
+    }
 
     // 4. Views & panels
     if (onToggleSplit) {

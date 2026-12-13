@@ -27,7 +27,7 @@ import { parsePeerInviteInput } from "../lib/teamInvite";
 import { useBackdropClose } from "../lib/useBackdropClose";
 import type { ColorMode, ThemePreference } from "../themes/types";
 import type { SceneIntensity } from "../themes/sceneIntensity";
-import type { TeamSnapshot, UsageDisplay, VeloxConfig } from "../types/ipc";
+import type { SessionRecord, TeamSnapshot, UsageDisplay, VeloxConfig } from "../types/ipc";
 import { LanguagePicker } from "./LanguagePicker";
 import { MobileSettingsSection } from "./mobile/MobileSettingsSection"; // Lane L
 import { hasMobilePairingRequest } from "./mobile/mobileSettings"; // Lane L
@@ -40,6 +40,9 @@ import {
 } from "./team/TeamSettingsSection";
 // == Lane I ==
 import { OrchestrationSettingsSection } from "./changes/OrchestrationSettingsSection";
+// == Lane S ==
+import { HIBERNATE_PRESETS } from "../lib/keepAwakeModel";
+import { KeepAwakeSettings } from "./settings/KeepAwakeSettings";
 
 export type SettingsSectionId =
   | "general"
@@ -68,7 +71,11 @@ export interface SettingsModalProps {
   onOpenMcpDrawer?: () => void;
   onOpenUsage?: () => void;
   initialSection?: SettingsSectionId;
+  /** Local sessions, for the always-awake list (Lane S). */
+  sessions?: readonly SessionRecord[];
 }
+
+const NO_SESSIONS: readonly SessionRecord[] = [];
 
 interface NavItem {
   id: SettingsSectionId;
@@ -94,8 +101,6 @@ const SCROLLBACK_OPTIONS = [
   { label: "4 MB", bytes: 4 * 1024 * 1024 },
   { label: "8 MB", bytes: 8 * 1024 * 1024 },
 ];
-
-const HIBERNATE_PRESETS = [0, 10, 20, 30, 60];
 
 const USAGE_DISPLAY_OPTIONS: { value: UsageDisplay; labelKey: MessageKey }[] = [
   { value: "max", labelKey: "usage.display.max" },
@@ -181,6 +186,7 @@ export function SettingsModal({
   onOpenMcpDrawer,
   onOpenUsage,
   initialSection = "general",
+  sessions = NO_SESSIONS,
 }: SettingsModalProps) {
   const t = useT();
   const showAgentCrew = useShowAgentCrew();
@@ -699,36 +705,46 @@ export function SettingsModal({
                   />
                 </div>
 
+                {/* == Lane S: auto-hibernate with a clear "Never" + always-awake sessions == */}
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between mb-0.5">
                     <span className="text-[length:var(--velox-text-sm)] text-[var(--velox-ink-secondary)]">
                       {t("settings.hibernate.title")}
                     </span>
                     <span className="text-[length:var(--velox-text-xs)] font-mono tabular-nums text-[var(--velox-ink-soft)]">
                       {draft.autoHibernateMinutes === 0
-                        ? t("settings.hibernate.off")
+                        ? t("keepAwake.settings.never")
                         : t("settings.hibernate.minutes", { n: draft.autoHibernateMinutes })}
                     </span>
                   </div>
-                  <div className="flex gap-1.5">
+                  <p className="mb-1.5 text-[length:var(--velox-text-xs)] text-[var(--velox-ink-soft)]">
+                    {t("keepAwake.settings.hibernateDesc")}
+                  </p>
+                  <div role="radiogroup" aria-label={t("settings.hibernate.title")} className="flex gap-1.5">
                     {HIBERNATE_PRESETS.map((mins) => (
                       <button
                         key={mins}
                         type="button"
+                        role="radio"
+                        aria-checked={draft.autoHibernateMinutes === mins}
                         onClick={() => updateImmediate({ autoHibernateMinutes: mins })}
-                        className={`flex-1 h-8 rounded-[var(--velox-radius-md)] text-[length:var(--velox-text-sm)] font-mono border transition-colors duration-[var(--velox-dur-fast)] cursor-pointer ${
+                        className={`flex-1 h-8 rounded-[var(--velox-radius-md)] text-[length:var(--velox-text-sm)] border transition-colors duration-[var(--velox-dur-fast)] cursor-pointer ${
+                          mins === 0 ? "" : "font-mono"
+                        } ${
                           draft.autoHibernateMinutes === mins
                             ? "bg-[var(--velox-active)] border-[var(--velox-accent)]/50 text-[var(--velox-accent-soft)]"
                             : "bg-[var(--velox-canvas)]/80 border-[var(--velox-border-subtle)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:border-[var(--velox-border-strong)]"
                         }`}
                       >
                         {mins === 0
-                          ? t("settings.hibernate.off")
+                          ? t("keepAwake.settings.never")
                           : t("settings.hibernate.minutesShort", { n: mins })}
                       </button>
                     ))}
                   </div>
                 </div>
+
+                <KeepAwakeSettings sessions={sessions} />
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">

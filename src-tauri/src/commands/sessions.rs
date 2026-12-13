@@ -116,6 +116,21 @@ pub fn set_session_shared(
     Ok(record)
 }
 
+// == Lane S ==
+#[tauri::command(async)]
+pub fn set_session_keep_awake(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: String,
+    keep_awake: bool,
+) -> VeloxResult<SessionRecord> {
+    let record = state
+        .sessions
+        .set_session_keep_awake(&app, &session_id, keep_awake)?;
+    state.team.sync_local_sessions_now();
+    Ok(record)
+}
+
 #[tauri::command(async)]
 pub fn reorder_sessions(
     state: State<'_, AppState>,

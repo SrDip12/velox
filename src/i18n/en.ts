@@ -1146,6 +1146,24 @@ export const en = {
   // (end of lane R)
 
   // == Lane S keys (keep awake + settings) go below ==
+  "keepAwake.button.enable": "Keep always awake (never hibernate)",
+  "keepAwake.button.disable": "Always awake: never hibernates. Click to let it hibernate",
+  "keepAwake.indicator": "Always awake: never hibernates",
+  "keepAwake.menu": "Keep always awake",
+  "keepAwake.palette.enable": "Keep the current session awake",
+  "keepAwake.palette.enable.sub": "{title} won't auto-hibernate and wakes up when Velox opens",
+  "keepAwake.palette.disable": "Let the current session hibernate",
+  "keepAwake.palette.disable.sub": "{title} goes back to auto-hibernating when idle",
+  "keepAwake.sleepIdle.tooltip": "Always-awake sessions are left alone",
+  "keepAwake.error": "Could not change \"always awake\": {error}",
+  "keepAwake.settings.never": "Never",
+  "keepAwake.settings.hibernateDesc": "Idle sessions are put to sleep after this long to free RAM. Always-awake sessions are never touched.",
+  "keepAwake.settings.title": "Always-awake sessions",
+  "keepAwake.settings.desc": "They never hibernate and wake up on their own when Velox opens. Each one keeps using RAM while it's awake.",
+  "keepAwake.settings.ramNow": "Using {mb} MB right now",
+  "keepAwake.settings.empty": "No sessions pinned yet. Use the coffee icon on a session in the sidebar, or its right-click menu.",
+  "keepAwake.settings.remove": "Remove",
+  "keepAwake.settings.removeAria": "Let {title} hibernate again",
   // (end of lane S)
 
   // == Lane T keys (aesthetics + themes) go below ==

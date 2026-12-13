@@ -42,6 +42,11 @@ pub struct SessionRecord {
     /// Velox Online: teammates may see this session (read-only) and send it task requests.
     #[serde(default)]
     pub shared: bool,
+    // == Lane S ==
+    /// Pinned "always awake": never auto-hibernated, skipped by "sleep idle sessions", and woken
+    /// again on startup even with lazy restore on.
+    #[serde(default)]
+    pub keep_awake: bool,
     // == Lane I ==
     /// Git worktree Velox created for this session (None: plain folder).
     #[serde(default, skip_serializing_if = "Option::is_none")]

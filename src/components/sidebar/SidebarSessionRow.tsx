@@ -20,6 +20,7 @@ import {
 } from "../team/SidebarHierarchyMarks";
 // == Lane I ==
 import { WorktreeBranchChip } from "../changes/WorktreeBranchChip";
+import { KeepAwakeButton, KeepAwakeIndicator } from "./KeepAwakeButton"; // == Lane S ==
 
 const WORKING_ACCENT: Record<AgentKind, string> = {
   claude: "var(--velox-agent-claude)",
@@ -435,8 +436,10 @@ export const SessionRow = memo(function SessionRow({
       </div>
 
       {/* Persistent shared indicator or keyboard shortcut hint when focused */}
-      {((teamEnabled && session.shared) || shortcutIndex !== undefined) && (
+      {((teamEnabled && session.shared) || shortcutIndex !== undefined || session.keepAwake) && (
         <div className="shrink-0 flex items-center gap-1 group-hover:hidden group-focus-within:hidden">
+          {/* == Lane S == */}
+          <KeepAwakeIndicator session={session} />
           {shortcutIndex !== undefined && (
             <span className="text-[10px] font-mono text-[var(--velox-ink-faint)] opacity-0 group-focus-visible:opacity-100">
               ^{shortcutIndex}
@@ -482,6 +485,9 @@ export const SessionRow = memo(function SessionRow({
         {onOpenLeaderPicker && (
           <LeaderHoverButton isLeader={vassalCount > 0} onOpen={handleOpenPicker} />
         )}
+
+        {/* == Lane S == */}
+        <KeepAwakeButton session={session} />
 
         {isSleeping || session.status === "exited" ? (
           <button

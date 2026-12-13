@@ -133,6 +133,7 @@ pub fn run() {
             commands::sessions::move_session_cwd,
             commands::sessions::reorder_sessions,
             commands::sessions::set_session_shared,
+            commands::sessions::set_session_keep_awake, // == Lane S ==
             commands::sessions::write_pty,
             commands::sessions::resize_pty,
             commands::sessions::get_scrollback,

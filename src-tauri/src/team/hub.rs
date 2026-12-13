@@ -5297,6 +5297,7 @@ mod render_tests {
                 last_active_at: Utc::now().to_rfc3339(),
                 exit_code: None,
                 shared: true,
+                keep_awake: false,
                 worktree: None,
             },
             writes: Mutex::new(Vec::new()),
@@ -5351,6 +5352,7 @@ mod render_tests {
                     last_active_at: Utc::now().to_rfc3339(),
                     exit_code: None,
                     shared: true,
+                    keep_awake: false,
                     worktree: None,
                 }]
             }
@@ -5482,6 +5484,7 @@ mod render_tests {
             last_active_at: Utc::now().to_rfc3339(),
             exit_code: None,
             shared: false,
+            keep_awake: false,
             worktree: None,
         };
 
@@ -5649,6 +5652,7 @@ mod render_tests {
                     last_active_at: Utc::now().to_rfc3339(),
                     exit_code: None,
                     shared: false,
+                    keep_awake: false,
                     worktree: Some(worktree),
                 };
                 self.sessions.lock().unwrap().push(rec.clone());
@@ -5686,6 +5690,7 @@ mod render_tests {
             last_active_at: Utc::now().to_rfc3339(),
             exit_code: None,
             shared: false,
+            keep_awake: false,
             worktree: None,
         };
 

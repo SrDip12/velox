@@ -1381,6 +1381,7 @@ export function App() {
             onOpenMcpDrawer={handleToggleMcpDrawer}
             onOpenUsage={handleOpenUsage}
             initialSection={settingsSection}
+            sessions={sessions} // == Lane S ==
           />
         )}
 

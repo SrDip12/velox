@@ -1470,6 +1470,7 @@ export const Sidebar = memo(function Sidebar({
           <button
             type="button"
             onClick={onSleepIdleSessions}
+            title={t("keepAwake.sleepIdle.tooltip")} // == Lane S ==
             className="w-full h-8 px-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-[12px] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] active:scale-[0.985] transition-all duration-150 cursor-pointer"
           >
             <Moon className="w-3.5 h-3.5" />
