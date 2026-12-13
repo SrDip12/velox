@@ -26,7 +26,7 @@ const GROUPS: ShortcutGroup[] = [
       // == Lane I ==
       { keys: ["Ctrl", "Shift", "D"], labelKey: "shortcuts.item.changesPanel" },
       { keys: ["Ctrl", "Shift", "Y"], labelKey: "shortcuts.item.dailyStats" },
-      { keys: [{ key: "shortcuts.key.drag" }], labelKey: "shortcuts.item.dragSplit" },
+      { keys: [{ key: "shortcuts.key.drag" }], labelKey: "shortcuts.item.dragSplitCompact" },
       { keys: ["Ctrl", "Shift", "B"], labelKey: "shortcuts.item.toggleSidebar" },
       { keys: ["Ctrl", "Shift", "M"], labelKey: "shortcuts.item.mcpDrawer" },
       { keys: ["Ctrl", "Shift", "T"], labelKey: "shortcuts.item.themes" },

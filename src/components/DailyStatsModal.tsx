@@ -8,7 +8,6 @@ import {
   Layers,
   Terminal,
   Timer,
-  X,
 } from "lucide-react";
 import { useFlow } from "../hooks/useFlow";
 import { getLocale, useT, type Locale, type MessageKey } from "../i18n";
@@ -31,7 +30,7 @@ import {
   useDailyStatsOpen,
   useDailyStatsState,
 } from "../lib/dailyStatsRecorder";
-import { useBackdropClose } from "../lib/useBackdropClose";
+import { Badge, ModalShell } from "./ui";
 
 type ChartMetric = "agentWorkingMs" | "flowFocusMs" | "musicMs";
 
@@ -113,9 +112,9 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="px-3.5 py-3 rounded-lg bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] flex flex-col justify-between gap-1.5 min-w-0">
-      <div className="flex items-center gap-1.5 text-[11px] text-[var(--velox-ink-muted)] truncate">
-        <span className={accent ? "text-[var(--velox-accent-soft)] shrink-0" : "text-[var(--velox-ink-soft)] shrink-0"}>
+    <div className="px-3.5 py-3 rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] flex flex-col justify-between gap-1.5 min-w-0">
+      <div className="flex items-center gap-1.5 text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)] truncate" title={label}>
+        <span className={accent ? "text-[var(--velox-accent-text,var(--velox-accent-soft))] shrink-0" : "text-[var(--velox-ink-soft)] shrink-0"}>
           {icon}
         </span>
         <span className="truncate">{label}</span>
@@ -124,7 +123,12 @@ function StatCard({
         {value}
       </div>
       {sublabel && (
-        <div className="text-[10.5px] text-[var(--velox-ink-faint)] truncate">{sublabel}</div>
+        <div
+          title={sublabel}
+          className="text-[11px] leading-snug text-[var(--velox-ink-muted)] line-clamp-2"
+        >
+          {sublabel}
+        </div>
       )}
     </div>
   );
@@ -167,7 +171,7 @@ function SevenDayChart({
       : 50;
 
   return (
-    <div className="relative rounded-lg bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] px-3 pt-3 pb-2">
+    <div className="relative rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] px-3 pt-3 pb-2">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-auto block select-none overflow-visible"
@@ -194,7 +198,7 @@ function SevenDayChart({
                 textAnchor="end"
                 fontSize="10"
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-                fill="var(--velox-ink-faint)"
+                fill="var(--velox-ink-muted)"
               >
                 {formatAxisTick(ceiling * ratio)}
               </text>
@@ -288,7 +292,7 @@ function SevenDayChart({
       {/* Floating hover tooltip */}
       {hovered && (
         <div
-          className="pointer-events-none absolute -top-2 z-10 w-[200px] -translate-x-1/2 -translate-y-full rounded-lg bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] px-3 py-2 text-[11px] space-y-1"
+          className="pointer-events-none absolute -top-2 z-[var(--velox-z-raised)] w-[200px] -translate-x-1/2 -translate-y-full rounded-[var(--velox-radius-md)] bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] px-3 py-2 text-[11px] space-y-1"
           style={{ left: `${tooltipLeftPct}%` }}
         >
           <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--velox-border-subtle)]">
@@ -296,9 +300,9 @@ function SevenDayChart({
               {formatDayFull(hovered.dayKey, locale)}
             </span>
             {hovered.isToday && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--velox-accent)]/18 text-[var(--velox-accent-soft)] font-medium">
+              <Badge tone="accent" size="xs">
                 {t("dailyStats.todayShort")}
-              </span>
+              </Badge>
             )}
           </div>
           <TooltipRow
@@ -334,7 +338,7 @@ function SevenDayChart({
       )}
 
       {!hasAnyData && (
-        <p className="mt-1 text-center text-[11px] text-[var(--velox-ink-faint)]">
+        <p className="mt-1 text-center text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)]">
           {t("dailyStats.emptyHint")}
         </p>
       )}
@@ -373,7 +377,6 @@ export interface DailyStatsModalProps {
 export function DailyStatsModal({ open, onClose }: DailyStatsModalProps) {
   const t = useT();
   const locale = getLocale();
-  const backdropClose = useBackdropClose(onClose);
   const statsState = useDailyStatsState();
   const ambient = useAmbient();
   const [metric, setMetric] = useState<ChartMetric>("agentWorkingMs");
@@ -394,19 +397,6 @@ export function DailyStatsModal({ open, onClose }: DailyStatsModalProps) {
     };
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, onClose]);
-
   const projected = useMemo(
     () => projectDailyStats(statsState, now, MAX_RECOVERY_GAP_MS),
     [statsState, now],
@@ -425,56 +415,45 @@ export function DailyStatsModal({ open, onClose }: DailyStatsModalProps) {
   const flowMinutesTotal = Math.floor(today.flowFocusMs / MINUTE_MS);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--velox-backdrop)] backdrop-blur-[5px] p-4 animate-velox-fade-in"
-      {...backdropClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="velox-daily-stats-title"
-    >
-      <div className="w-full max-w-[620px] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] rounded-xl shadow-[var(--velox-shadow-modal)] overflow-hidden animate-velox-pop-in flex flex-col max-h-[88vh]">
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <BarChart3 className="w-4 h-4 text-[var(--velox-accent-soft)] shrink-0" />
-            <h2
-              id="velox-daily-stats-title"
-              className="text-[14.5px] font-medium text-[var(--velox-ink)] truncate"
-            >
-              {t("dailyStats.title")}
-            </h2>
-            <span className="text-[11px] text-[var(--velox-ink-faint)] capitalize truncate">
-              {formatDayFull(todayKey, locale)}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--velox-tint)] border border-[var(--velox-border-subtle)] font-mono text-[10px] text-[var(--velox-ink-muted)]">
-              Ctrl+Shift+Y
-            </kbd>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("common.close")}
-              className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      title={t("dailyStats.title")}
+      subtitle={<span className="capitalize">{formatDayFull(todayKey, locale)}</span>}
+      icon={<BarChart3 />}
+      headerActions={
+        <kbd className="velox-kbd hidden sm:inline-flex">
+          Ctrl+Shift+Y
+        </kbd>
+      }
+      width="lg"
+      titleId="velox-daily-stats-title"
+      footer={
+        <div className="w-full flex items-center justify-between gap-3">
+          <span className="text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)]">
+            {t("dailyStats.footerNote")}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-3.5 rounded-[var(--velox-radius-md)] text-[length:var(--velox-text-sm)] text-[var(--velox-ink-secondary)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] cursor-pointer shrink-0"
+          >
+            {t("common.close")}
+          </button>
         </div>
-
-        {/* Body */}
-        <div className="p-5 space-y-5 overflow-y-auto">
+      }
+    >
+        <div className="space-y-5">
           {/* Today cards */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
+              <h3 className="text-[length:var(--velox-text-xs)] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
                 {t("dailyStats.section.today")}
               </h3>
               {liveCounts.working > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--velox-success-text)]">
-                  <Activity className="w-3 h-3" />
+                <Badge tone="success" size="sm" icon={<Activity />}>
                   {t("dailyStats.liveWorking", { count: liveCounts.working })}
-                </span>
+                </Badge>
               )}
             </div>
 
@@ -527,15 +506,15 @@ export function DailyStatsModal({ open, onClose }: DailyStatsModalProps) {
           <section className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
+                <h3 className="text-[length:var(--velox-text-xs)] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
                   {t("dailyStats.section.last7Days")}
                 </h3>
-                <span className="text-[11px] font-mono tabular-nums text-[var(--velox-ink-faint)]">
+                <span className="text-[length:var(--velox-text-xs)] font-mono tabular-nums text-[var(--velox-ink-muted)]">
                   {t("dailyStats.chart.total", { total: formatDuration(weekTotalMs) })}
                 </span>
               </div>
               <div
-                className="inline-flex items-center rounded-md bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] p-0.5"
+                className="inline-flex items-center rounded-[var(--velox-radius-sm)] bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] p-0.5"
                 role="tablist"
                 aria-label={t("dailyStats.chart.metricAria")}
               >
@@ -548,9 +527,9 @@ export function DailyStatsModal({ open, onClose }: DailyStatsModalProps) {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setMetric(item.id)}
-                      className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-[var(--velox-radius-sm)] text-[length:var(--velox-text-xs)] transition-colors cursor-pointer ${
                         active
-                          ? "bg-[var(--velox-accent)]/18 text-[var(--velox-accent-soft)] font-medium"
+                          ? "bg-[var(--velox-accent)]/18 text-[var(--velox-accent-text,var(--velox-accent-soft))] font-medium"
                           : "text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)]"
                       }`}
                     >
@@ -564,22 +543,7 @@ export function DailyStatsModal({ open, onClose }: DailyStatsModalProps) {
             <SevenDayChart days={recentDays} metric={metric} locale={locale} />
           </section>
         </div>
-
-        {/* Footer */}
-        <div className="px-5 py-3 border-t border-[var(--velox-border-subtle)] flex items-center justify-between gap-3">
-          <span className="text-[11px] text-[var(--velox-ink-faint)]">
-            {t("dailyStats.footerNote")}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 px-3.5 rounded-lg text-[12px] text-[var(--velox-ink-secondary)] hover:bg-[var(--velox-hover)] cursor-pointer"
-          >
-            {t("common.close")}
-          </button>
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }
 

@@ -8,6 +8,7 @@ import {
   type SpawnRequestGroup,
 } from "../../lib/spawnInbox";
 import type { SpawnRequestTicket } from "../../types/ipc";
+import { Badge, IconButton } from "../ui";
 
 export interface SpawnInboxProps {
   pendingRequests: SpawnRequestTicket[];
@@ -152,9 +153,11 @@ export const SpawnInbox = memo(function SpawnInbox({
   return (
     <div
       aria-live="polite"
-      className={`fixed bottom-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[392px] max-w-[calc(100vw-2rem)] pointer-events-none ${
-        offsetForTasks ? "right-[396px]" : "right-4"
-      }`}
+      className="fixed bottom-4 z-[var(--velox-z-toast)] flex flex-col gap-2.5 w-[392px] max-w-[calc(100vw-2rem)] pointer-events-none"
+      style={{
+        // == Lane T == stay left of a docked right panel (changes) and of the task inbox.
+        right: `calc(var(--velox-right-dock, 0px) + ${offsetForTasks ? "396px" : "1rem"})`,
+      }}
     >
       {extraGroups > 0 && (
         <div className="self-end pointer-events-auto px-2.5 py-1 rounded-full bg-[var(--velox-elevated)] border border-[var(--velox-border-strong)] text-[11px] font-mono tabular-nums text-[var(--velox-ink-secondary)] shadow-[var(--velox-shadow-toast)]">
@@ -182,13 +185,14 @@ export const SpawnInbox = memo(function SpawnInbox({
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--velox-ink)]">
+              <div className="min-w-0 flex items-start gap-1.5 text-[12.5px] font-medium leading-snug text-[var(--velox-ink)]">
                 <span
-                  className={`w-2 h-2 rounded-full shrink-0 bg-amber-500 ${
+                  className={`mt-[5px] w-2 h-2 rounded-full shrink-0 bg-[var(--velox-warning)] ${
                     isPulsing ? "velox-dot-pulse" : ""
                   }`}
                 />
-                <span className="truncate">
+                {/* == Lane T: two lines so the verb ("wants to create...") is never cut == */}
+                <span className="line-clamp-2 break-words">
                   {isMulti
                     ? t("spawn.inbox.groupHeader", {
                         sender,
@@ -197,9 +201,9 @@ export const SpawnInbox = memo(function SpawnInbox({
                     : t("spawn.inbox.singleHeader", { sender })}
                 </span>
               </div>
-              <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-[var(--velox-warning-text)] border border-amber-500/28">
+              <Badge tone="warning" size="xs">
                 {t("spawn.inbox.badge")}
-              </span>
+              </Badge>
             </div>
 
             {!isMulti && single ? (
@@ -241,30 +245,27 @@ export const SpawnInbox = memo(function SpawnInbox({
                         </div>
                       </div>
                       <div className="shrink-0 flex items-center gap-1">
-                        <button
-                          type="button"
+                        <IconButton
+                          size="sm"
                           disabled={rowBusy}
                           onClick={() => void handleSingle(groupKey, req.requestId, false)}
-                          title={t("spawn.inbox.reject")}
-                          aria-label={t("spawn.inbox.reject")}
-                          className="h-6 w-6 rounded flex items-center justify-center text-[var(--velox-ink-muted)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] cursor-pointer disabled:opacity-40"
+                          label={t("spawn.inbox.reject")}
                         >
                           <X className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
+                        </IconButton>
+                        <IconButton
+                          size="sm"
                           disabled={rowBusy}
                           onClick={() => void handleSingle(groupKey, req.requestId, true)}
-                          title={t("spawn.inbox.approve")}
-                          aria-label={t("spawn.inbox.approve")}
-                          className="h-6 w-6 rounded flex items-center justify-center text-[var(--velox-success-text)] hover:bg-emerald-500/15 cursor-pointer disabled:opacity-40"
+                          label={t("spawn.inbox.approve")}
+                          className="text-[var(--velox-success-text)] hover:text-[var(--velox-success-text)] hover:bg-[var(--velox-success-bg)]"
                         >
                           {rowBusy ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
                             <Check className="w-3.5 h-3.5" />
                           )}
-                        </button>
+                        </IconButton>
                       </div>
                     </div>
                   );

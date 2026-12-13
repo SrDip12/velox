@@ -162,7 +162,7 @@ export function ModalShell({
         <div className="relative flex-1 min-h-0 flex flex-col">
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 top-0 h-3 z-[var(--velox-z-raised)] bg-gradient-to-b from-black/15 to-transparent transition-opacity duration-[var(--velox-dur-base)] ${
+            className={`pointer-events-none absolute inset-x-0 top-0 h-5 z-[var(--velox-z-raised)] bg-gradient-to-b from-[var(--velox-modal-bg)] via-[var(--velox-modal-bg)]/55 to-transparent transition-opacity duration-[var(--velox-dur-base)] ${
               edges.top ? "opacity-100" : "opacity-0"
             }`}
           />
@@ -171,7 +171,7 @@ export function ModalShell({
           </div>
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-4 z-[var(--velox-z-raised)] bg-gradient-to-t from-black/15 to-transparent transition-opacity duration-[var(--velox-dur-base)] ${
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-6 z-[var(--velox-z-raised)] bg-gradient-to-t from-[var(--velox-modal-bg)] via-[var(--velox-modal-bg)]/70 to-transparent transition-opacity duration-[var(--velox-dur-base)] ${
               edges.bottom ? "opacity-100" : "opacity-0"
             }`}
           />

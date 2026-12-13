@@ -339,7 +339,7 @@ export function LeaderPicker({
         top: pos?.top ?? anchor.y,
         visibility: pos ? "visible" : "hidden",
       }}
-      className="fixed z-50 w-[332px] max-w-[calc(100vw-20px)] max-h-[min(470px,calc(100vh-20px))] flex flex-col rounded-2xl bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] text-[var(--velox-ink)] outline-none animate-velox-pop-in"
+      className="fixed z-[var(--velox-z-popover)] w-[332px] max-w-[calc(100vw-20px)] max-h-[min(470px,calc(100vh-20px))] flex flex-col rounded-[var(--velox-radius-lg)] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] text-[var(--velox-ink)] outline-none animate-velox-pop-in"
     >
       {/* Header */}
       <div className="flex items-start gap-2.5 px-3.5 pt-3.5 pb-2.5 border-b border-[var(--velox-border-subtle)]">

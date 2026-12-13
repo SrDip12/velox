@@ -1149,6 +1149,37 @@ export const en = {
   // (end of lane S)
 
   // == Lane T keys (aesthetics + themes) go below ==
+  "sidebar.row.profileMark": "Profile: {profile}",
+  "shortcuts.item.dragSplitCompact": "Drag a session onto terminals to split",
+  "sidebar.msg.summaryOne": "1 message between sessions",
+  "sidebar.msg.summaryMany": "{count} messages between sessions",
+  "sidebar.msg.summaryQueuedOne": "1 message queued",
+  "sidebar.msg.summaryQueuedMany": "{count} messages ({queued} queued)",
+  "sidebar.msg.summaryFailedMany": "{count} messages ({failed} failed)",
+  "sidebar.msg.toggleAria": "Toggle inter-session messages",
+  "flow.toast.playing": "Flow ▶ {name}",
+  "flow.toast.paused": "Flow paused",
+  "themes.desc.obsidian": "Velvet obsidian graphite with a burnished gold prism",
+  "themes.descLight.obsidian": "Warm limestone parchment with antique bronze highlights",
+  "themes.desc.alabaster": "Minimalist studio charcoal with crisp ultramarine accents",
+  "themes.descLight.alabaster": "Gallery alabaster paper with editorial cobalt ink, no wallpaper",
+  "themes.filter.aria": "Filter themes",
+  "themes.filter.all": "All",
+  "themes.filter.dark": "Dark",
+  "themes.filter.light": "Light",
+  "themes.filter.animated": "Animated",
+  "themes.filter.favorites": "Favorites",
+  "themes.favorite.add": "Add {name} to favorites",
+  "themes.favorite.remove": "Remove {name} from favorites",
+  "themes.badge.new": "New",
+  "themes.badge.animated": "Animated",
+  "themes.badge.static": "Minimal",
+  "themes.previewing": "Previewing: {name} · Click to apply",
+  "themes.activeHint": "Active theme: {name} · Hover any card to preview live",
+  "themes.favorites.emptyTitle": "No favorite themes yet",
+  "themes.favorites.emptyHint": "Click the star on any theme card to pin it here for quick switching.",
+  "themes.favorites.browseAll": "Browse all themes",
+  "themes.section.favorites": "Favorites",
   // (end of lane T)
 
   // == Lane U keys (session graph pro) go below ==

@@ -27,14 +27,6 @@ const ACTIVE_COLORS: Record<AgentKind, string> = {
   shell: "var(--velox-agent-shell)",
 };
 
-const MUTED_COLORS: Record<AgentKind, string> = {
-  claude: "var(--velox-agent-claude-muted)",
-  agy: "#3F6DB4",
-  codex: "var(--velox-agent-codex-muted)",
-  opencode: "var(--velox-agent-opencode-muted)",
-  shell: "var(--velox-agent-shell-muted)",
-};
-
 const makeRampStops = (colors: readonly string[]) =>
   colors.map((color, i) => (
     <stop key={color} offset={i / (colors.length - 1)} stopColor={color} />
@@ -53,18 +45,19 @@ const ANTIGRAVITY_MASK_STOPS = (
 function AntigravityMark({ className, active, blocked }: MarkProps) {
   // Ids are per instance: a gradient defined inside a hidden icon would not paint others.
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const asleepClass = !active && !blocked ? " velox-agent-asleep velox-agent-asleep-agy" : "";
 
   return (
     <svg
       viewBox="0 0 24 24"
-      className={className}
+      className={`${className}${asleepClass}`}
       aria-hidden="true"
       style={
         blocked
           ? undefined
           : active
             ? { filter: `brightness(1.18) saturate(1.12) drop-shadow(0 0 3px ${GLOW.agy})` }
-            : { opacity: 0.62, filter: "saturate(0.6)" }
+            : undefined
       }
     >
       {blocked ? (
@@ -111,14 +104,16 @@ export const AgentIcon = memo(function AgentIcon({
   /** The agent is waiting for an answer: painted red. */
   blocked?: boolean;
 }) {
-  const color = blocked ? BLOCKED_COLOR : active ? ACTIVE_COLORS[kind] : MUTED_COLORS[kind];
+  const isAsleep = !active && !blocked;
+  const color = blocked ? BLOCKED_COLOR : ACTIVE_COLORS[kind];
+  const asleepClass = isAsleep ? " velox-agent-asleep" : "";
 
   switch (kind) {
     case "claude":
       return (
         <svg
           viewBox="0 0 24 24"
-          className={className}
+          className={`${className}${asleepClass}`}
           aria-hidden="true"
           style={active && !blocked ? { filter: `drop-shadow(0 0 3px ${GLOW.claude})` } : undefined}
         >
@@ -133,7 +128,7 @@ export const AgentIcon = memo(function AgentIcon({
       return (
         <svg
           viewBox="0 0 24 24"
-          className={className}
+          className={`${className}${asleepClass}`}
           aria-hidden="true"
           style={active && !blocked ? { filter: `drop-shadow(0 0 3px ${GLOW.codex})` } : undefined}
         >
@@ -145,7 +140,7 @@ export const AgentIcon = memo(function AgentIcon({
       return (
         <svg
           viewBox="0 0 24 24"
-          className={className}
+          className={`${className}${asleepClass}`}
           aria-hidden="true"
           style={
             active && !blocked ? { filter: `drop-shadow(0 0 3px ${GLOW.opencode})` } : undefined
@@ -166,7 +161,7 @@ export const AgentIcon = memo(function AgentIcon({
         <svg
           viewBox="0 0 24 24"
           fill="none"
-          className={className}
+          className={`${className}${asleepClass}`}
           aria-hidden="true"
         >
           <path

@@ -136,6 +136,23 @@ export function ChangesPanel({
     }
   }, [cwd, loadDiff]);
 
+  // == Lane T == Publish the docked width so floating inboxes sit left of the panel
+  // instead of covering the commit box.
+  const asideRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!open || !el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--velox-right-dock", `${el.offsetWidth}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--velox-right-dock");
+    };
+  }, [open]);
+
   // Reset per-session review state when switching sessions.
   useEffect(() => {
     setComments([]);
@@ -236,6 +253,7 @@ export function ChangesPanel({
 
   return (
     <aside
+      ref={asideRef}
       aria-label={t("changes.title")}
       className="relative z-20 w-[540px] max-w-[56vw] shrink-0 h-full bg-[var(--velox-surface)] border-l border-[var(--velox-border)] flex flex-col overflow-hidden"
     >

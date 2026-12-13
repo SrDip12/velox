@@ -42,6 +42,7 @@ import {
   type MessageKey,
 } from "../i18n";
 import { AgentIcon } from "./icons/AgentIcons";
+import { Badge } from "./ui"; // == Lane T ==
 import { requestMobilePairing } from "./mobile/mobileSettings"; // Lane L
 import { Smartphone } from "lucide-react"; // Lane L
 import {
@@ -692,7 +693,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[11vh] bg-[var(--velox-backdrop)] backdrop-blur-[5px] p-4 animate-velox-fade-in"
+      className="fixed inset-0 z-[var(--velox-z-modal)] flex items-start justify-center pt-[11vh] bg-[var(--velox-backdrop)] backdrop-blur-[5px] p-4 animate-velox-fade-in"
       {...backdropClose}
       role="dialog"
       aria-modal="true"
@@ -754,25 +755,31 @@ export function CommandPalette({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[length:var(--velox-text-md)] font-medium text-[var(--velox-ink)] truncate">
+                        <span
+                          title={item.label}
+                          className="text-[length:var(--velox-text-md)] font-medium text-[var(--velox-ink)] truncate"
+                        >
                           {item.label}
                         </span>
                         {item.badge && (
-                          <span className="text-[10px] font-mono px-1.5 py-[1px] rounded-[var(--velox-radius-sm)] bg-[var(--velox-tint)] text-[var(--velox-ink-soft)] shrink-0">
+                          <Badge tone="neutral" size="xs" mono>
                             {item.badge}
-                          </span>
+                          </Badge>
                         )}
                       </div>
                       {item.subtitle && (
-                        <div className="text-[length:var(--velox-text-xs)] text-[var(--velox-ink-soft)] truncate">
+                        <div
+                          title={item.subtitle}
+                          className="text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)] truncate"
+                        >
                           {item.subtitle}
                         </div>
                       )}
                     </div>
                     {trimmedQuery && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-[var(--velox-radius-sm)] bg-[var(--velox-tint-subtle)] text-[var(--velox-ink-muted)] shrink-0">
+                      <Badge tone="neutral" size="xs">
                         {t(SECTION_KEYS[item.section])}
-                      </span>
+                      </Badge>
                     )}
                     {item.shortcut && <span className="velox-kbd shrink-0">{item.shortcut}</span>}
                   </button>

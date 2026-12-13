@@ -371,7 +371,7 @@ export const TitleBar = memo(function TitleBar({
       <div
         data-tauri-drag-region
         onDoubleClick={handleToggleMaximize}
-        className="flex-1 h-full flex items-center justify-center gap-2 px-3 min-w-[140px] cursor-default"
+        className="flex-1 h-full flex items-center justify-center gap-2 px-3 min-w-0 overflow-hidden cursor-default"
       >
         {activeSession ? (
           <div
@@ -386,13 +386,13 @@ export const TitleBar = memo(function TitleBar({
             <span
               data-tauri-drag-region
               title={activeSession.title}
-              className="text-[length:var(--velox-text-md)] font-medium text-[var(--velox-ink)] truncate shrink-0 max-w-[220px]"
+              className="text-[length:var(--velox-text-md)] font-medium text-[var(--velox-ink)] truncate min-w-0 max-w-[220px]"
             >
               {activeSession.title}
             </span>
             {activeSession.profile && (
               <span
-                className="text-[length:var(--velox-text-xs)] px-1.5 py-0.2 rounded-[var(--velox-radius-sm)] font-medium shrink-0 pointer-events-none"
+                className="hidden lg:inline text-[length:var(--velox-text-xs)] px-1.5 py-0.2 rounded-[var(--velox-radius-sm)] font-medium shrink-0 pointer-events-none"
                 style={{
                   backgroundColor:
                     activeSession.profile === "trabajo"
@@ -479,7 +479,7 @@ export const TitleBar = memo(function TitleBar({
               title={t("titlebar.changes.tooltip")}
               aria-label={t("titlebar.changes.aria")}
               aria-pressed={changesOpen}
-              className={`h-6 w-6 flex items-center justify-center rounded-[var(--velox-radius-sm)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer ${
+              className={`h-6 w-6 hidden lg:flex items-center justify-center rounded-[var(--velox-radius-sm)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer ${
                 changesOpen
                   ? "bg-[var(--velox-active)] text-[var(--velox-accent-soft)]"
                   : "text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)]"
@@ -494,7 +494,7 @@ export const TitleBar = memo(function TitleBar({
               onClick={onOpenConnectors}
               title={t("titlebar.connectors.tooltip")}
               aria-label={t("titlebar.connectors.aria")}
-              className="h-6 w-6 flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+              className="h-6 w-6 hidden lg:flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
             >
               <Plug className="w-3.5 h-3.5" />
             </button>
@@ -505,7 +505,7 @@ export const TitleBar = memo(function TitleBar({
               onClick={onOpenMobileSettings}
               title={t("titlebar.mobile.tooltip")}
               aria-label={t("titlebar.mobile.aria")}
-              className="h-6 w-6 flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+              className="h-6 w-6 hidden lg:flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
             >
               <Smartphone className="w-3.5 h-3.5" />
             </button>
@@ -605,7 +605,7 @@ export const TitleBar = memo(function TitleBar({
                 ref={moreMenuRef}
                 role="menu"
                 aria-label={t("titlebar.more.aria")}
-                className="fixed right-3 top-11 z-50 w-[268px] py-1.5 rounded-[var(--velox-radius-lg)] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] animate-velox-pop-in"
+                className="fixed right-3 top-11 z-[var(--velox-z-popover)] w-[268px] py-1.5 rounded-[var(--velox-radius-lg)] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-popover)] animate-velox-pop-in"
               >
                 <div className="px-3 pt-1 pb-1 text-[10px] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
                   {t("titlebar.more.section.views")}
@@ -625,6 +625,43 @@ export const TitleBar = memo(function TitleBar({
                     <Network className="w-3.5 h-3.5 text-[var(--velox-accent-soft)] shrink-0" />
                     <span className="flex-1 truncate">{t("titlebar.more.graph")}</span>
                     <span className="velox-kbd shrink-0">Ctrl+Shift+G</span>
+                  </button>
+                )}
+
+                {/* == Lane T: title-bar icons that collapse below 1024px live here instead == */}
+                {onToggleChanges && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runMoreAction(onToggleChanges)}
+                    className="lg:hidden w-full px-3 py-1.5 text-left text-[length:var(--velox-text-sm)] text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] flex items-center gap-2.5 transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+                  >
+                    <FileDiff className="w-3.5 h-3.5 text-[var(--velox-ink-secondary)] shrink-0" />
+                    <span className="flex-1 truncate">{t("titlebar.changes.aria")}</span>
+                    <span className="velox-kbd shrink-0">Ctrl+Shift+D</span>
+                  </button>
+                )}
+                {onOpenConnectors && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runMoreAction(onOpenConnectors)}
+                    className="lg:hidden w-full px-3 py-1.5 text-left text-[length:var(--velox-text-sm)] text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] flex items-center gap-2.5 transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+                  >
+                    <Plug className="w-3.5 h-3.5 text-[var(--velox-ink-secondary)] shrink-0" />
+                    <span className="flex-1 truncate">{t("titlebar.connectors.aria")}</span>
+                    <span className="velox-kbd shrink-0">Ctrl+Shift+K</span>
+                  </button>
+                )}
+                {onOpenMobileSettings && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runMoreAction(onOpenMobileSettings)}
+                    className="lg:hidden w-full px-3 py-1.5 text-left text-[length:var(--velox-text-sm)] text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] flex items-center gap-2.5 transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+                  >
+                    <Smartphone className="w-3.5 h-3.5 text-[var(--velox-ink-secondary)] shrink-0" />
+                    <span className="flex-1 truncate">{t("titlebar.mobile.tooltip")}</span>
                   </button>
                 )}
 

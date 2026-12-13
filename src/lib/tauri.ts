@@ -458,12 +458,19 @@ function createDevMockApi() {
     // Claude Code reports its task as the window title ("✳ <summary>"); mimic it so the
     // sidebar / title bar task labels show up in the browser preview.
     const osc = s.agentKind === "claude" ? "\x1b]0;✳ Polish the title bar and sidebar\x07" : "";
+    // == Lane T: keep the mock banner box aligned even with long session titles ==
+    const boxWidth = 59;
+    const rawHeader = `  Velox Preview · ${s.title} (${s.agentKind})`;
+    const headerChars = Array.from(rawHeader);
+    const headerLine =
+      headerChars.length > boxWidth - 1
+        ? `${headerChars.slice(0, boxWidth - 2).join("")}… `
+        : rawHeader.padEnd(boxWidth);
     return (
       osc +
-      `${color}╭───────────────────────────────────────────────────────────╮\r\n` +
-      `│  Velox Preview · ${s.title.padEnd(20)} (${s.agentKind})`.padEnd(60) +
-      `│\r\n` +
-      `╰───────────────────────────────────────────────────────────╯\x1b[0m\r\n\r\n` +
+      `${color}╭${"─".repeat(boxWidth)}╮\r\n` +
+      `│${headerLine}│\r\n` +
+      `╰${"─".repeat(boxWidth)}╯\x1b[0m\r\n\r\n` +
       `\x1b[90m  cwd:\x1b[0m ${s.cwd}\r\n` +
       `\x1b[90m  tip:\x1b[0m Press \x1b[1mCtrl+K\x1b[0m for Command Palette · \x1b[1mCtrl+/\x1b[0m for Shortcuts\r\n\r\n` +
       `${color}❯\x1b[0m `

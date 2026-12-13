@@ -73,7 +73,9 @@ export type CustomThemeId =
   | "nord"
   | "dracula"
   | "gruvbox"
-  | "matrix";
+  | "matrix"
+  | "obsidian"
+  | "alabaster";
 
 export type AgentThemeId = "default" | "claude" | "agy" | "codex" | "opencode" | CustomThemeId;
 
@@ -86,6 +88,12 @@ export interface ThemeMeta {
   description: string;
   lightDescription?: string;
   category: "auto" | "custom" | "agent";
+  /** Whether this theme includes an animated canvas scene when animated backgrounds are on. */
+  hasScene?: boolean;
+  /** Signature color mode for themes crafted primarily for dark or light use (still supports both). */
+  recommendedMode?: ColorMode;
+  /** Highlights newly added themes in the picker. */
+  isNew?: boolean;
   /** [canvas, surface, accent, accentSoft] preview dots for dark mode */
   swatches: readonly [string, string, string, string];
   /** [canvas, surface, accent, accentSoft] preview dots for light mode */
