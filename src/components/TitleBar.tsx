@@ -43,6 +43,7 @@ import type {
 import { AgentIcon, VeloxLogo } from "./icons/AgentIcons";
 import { FlowMusicButton, FlowPanel } from "./FlowMusic";
 import { UsageMeters } from "./UsageMeters";
+import { ConnectorsAttentionDot } from "./connectors/ConnectorsAttentionDot"; // == Lane R ==
 
 const TeamTasksPopover = lazy(() =>
   import("./team/TeamTasksPopover").then((m) => ({
@@ -494,9 +495,10 @@ export const TitleBar = memo(function TitleBar({
               onClick={onOpenConnectors}
               title={t("titlebar.connectors.tooltip")}
               aria-label={t("titlebar.connectors.aria")}
-              className="h-6 w-6 hidden lg:flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
+              className="relative h-6 w-6 hidden lg:flex items-center justify-center rounded-[var(--velox-radius-sm)] text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors duration-[var(--velox-dur-fast)] cursor-pointer"
             >
               <Plug className="w-3.5 h-3.5" />
+              <ConnectorsAttentionDot /> {/* == Lane R == */}
             </button>
           )}
           {onOpenMobileSettings && (
