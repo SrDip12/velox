@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Compass, Download, Globe, PlugZap, Plus, type LucideIcon } from "lucide-react";
+import { Compass, Download, Globe, PlugZap, Plus, Sparkles, type LucideIcon } from "lucide-react";
 import { t } from "../../i18n";
 import { categoryCounts, connectedCount, needsAttention } from "../../lib/connectors";
 import type { ConnectorInfo } from "../../lib/connectorsTypes";
@@ -8,6 +8,7 @@ import { CATEGORY_ICONS, categoryLabel } from "./hubBits";
 export type HubSection =
   | { kind: "discover" }
   | { kind: "connected" }
+  | { kind: "skills" }
   | { kind: "category"; category: string }
   | { kind: "registry" };
 
@@ -67,6 +68,7 @@ const skeletonRow = "h-8 mx-1 rounded-[var(--velox-radius-md)] bg-[var(--velox-t
 /** Left navigation of the hub: Discover, Connected (count), categories, MCP Registry, add your own. */
 export function HubNav({
   connectors,
+  skillsInstalledCount,
   section,
   searching,
   onSection,
@@ -74,8 +76,9 @@ export function HubNav({
   onImport,
 }: {
   connectors: readonly ConnectorInfo[] | null;
+  skillsInstalledCount: number | null;
   section: HubSection;
-  /** While a search is shown, no section is highlighted. */
+  /** While a global connector search is shown, no connector section is highlighted. */
   searching: boolean;
   onSection: (s: HubSection) => void;
   onCustom: () => void;
@@ -116,6 +119,13 @@ export function HubNav({
               {connectors && <Count n={connected} />}
             </span>
           }
+        />
+        <NavItem
+          icon={Sparkles}
+          label={t("skillsHub.nav.skills")}
+          active={is({ kind: "skills" })}
+          onClick={() => onSection({ kind: "skills" })}
+          trailing={skillsInstalledCount !== null ? <Count n={skillsInstalledCount} /> : undefined}
         />
         <Heading>{t("connectorsHub.nav.categories")}</Heading>
         {connectors
