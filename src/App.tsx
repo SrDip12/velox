@@ -1279,6 +1279,11 @@ export function App() {
                     onToast={showToast}
                     workspaces={workspaces}
                     onOpenLeaderPicker={openLeaderPicker}
+                    // == Lane U ==
+                    presets={presets}
+                    onOpenInSplit={handleOpenInSplit}
+                    onSleepSession={sleepSession}
+                    onCloseSession={guardedCloseSession}
                   />
                 </Suspense>
               )}

@@ -3,7 +3,8 @@ import { getErrorMessage } from "../lib/errors";
 import { veloxApi } from "../lib/tauri";
 import type { LeaderSource, LocalMessageEvent, SessionGraphSnapshot } from "../types/ipc";
 
-const PULSE_DURATION_MS = 1050;
+// Covers both the 950ms comet flight and the 650ms arrival ripple (starts at 820ms).
+const PULSE_DURATION_MS = 1550;
 const FAILED_NODE_FLASH_MS = 1150;
 const QUEUED_SAFETY_TIMEOUT_MS = 25_000;
 

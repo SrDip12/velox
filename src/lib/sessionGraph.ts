@@ -8,19 +8,38 @@ import type {
 } from "../types/ipc";
 import { findMatchingWorkspace, getFolderBasename } from "./workspaces.ts";
 
-export const LEADER_RADIUS = 38;
-export const SUBLEADER_RADIUS = 30;
-export const VASSAL_RADIUS = 24;
-export const TRAFFIC_NODE_RADIUS = 26;
+/** Planet (orb) radius per role, in canvas units. */
+export const LEADER_RADIUS = 30;
+export const SUBLEADER_RADIUS = 26;
+export const VASSAL_RADIUS = 22;
+export const TRAFFIC_NODE_RADIUS = 22;
 
-export const PRIMARY_ORBIT_BASE = 148;
-export const SUB_ORBIT_BASE = 108;
-export const HALO_PADDING_X = 56;
-export const HALO_PADDING_Y = 54;
+/** Card width per role; the card hangs below the orb (the orb overlaps its top edge). */
+export const LEADER_CARD_WIDTH = 204;
+export const SUBLEADER_CARD_WIDTH = 188;
+export const VASSAL_CARD_WIDTH = 176;
+/** Space reserved above leader orbs for the crown. */
+export const CROWN_SPACE = 14;
+/** Card height below the orb's lower half: 7px gap + four 15-16px text rows + bottom padding. */
+export const CARD_BODY_HEIGHT = 86;
+
+/** Initial vertical semi-axis of a leader's orbit; grown until no two cards collide. */
+export const PRIMARY_ORBIT_BASE = 150;
+/** Initial radius of a sub-leader's outward fan. */
+export const SUB_ORBIT_BASE = 150;
+/** Orbits are ellipses wider than tall: cards are wide and screens are landscape. */
+export const ORBIT_ASPECT = 1.5;
+/** Minimum free space between a leader's card and a vassal's card (room for a visible beam). */
+export const PARENT_CHILD_GAP = 52;
+/** Minimum free space between any other two cards. */
+export const SIBLING_GAP = 22;
+export const HALO_PADDING_X = 40;
+export const HALO_PADDING_Y = 44;
 export const CONSTELLATION_GAP = 72;
 export const CONSTELLATION_ROW_GAP = 64;
-export const MAX_ROW_WIDTH = 1320;
+export const MAX_ROW_WIDTH = 3400;
 export const MAX_CONSTELLATIONS_PER_ROW = 3;
+const MAX_LAYOUT_ITERATIONS = 90;
 
 export type GraphNodeRole = "leader" | "subleader" | "vassal" | "standalone";
 export type GraphEdgeKind = "hierarchy" | "traffic";
@@ -57,10 +76,26 @@ export interface GraphNodeModel {
   sentFailed: number;
   receivedDelivered: number;
   receivedFailed: number;
-  /** Circle radius in canvas units. */
+  /** Orb (planet) radius in canvas units. */
   radius: number;
-  /** Center coordinates on the constellation canvas (0,0 for dock-only nodes). */
+  /** Card footprint around the orb (orb center = `position`). */
+  card: NodeCardGeometry;
+  /** Orb center on the constellation canvas (0,0 for dock-only nodes). */
   position: NodePosition;
+}
+
+/**
+ * A node is a "card-planet": an orb with a card hanging below it. Offsets are relative to the
+ * orb center; the card rectangle starts at the orb's center line so the orb overlaps its top edge.
+ */
+export interface NodeCardGeometry {
+  width: number;
+  /** Full height from the top of the crown space to the bottom of the card. */
+  height: number;
+  /** Offset from the orb center to the top of the footprint (negative). */
+  top: number;
+  /** Offset from the orb center to the bottom of the card (positive). */
+  bottom: number;
 }
 
 export interface GraphEdgeModel {
@@ -86,7 +121,10 @@ export interface ConstellationOrbitRing {
   centerId: string;
   cx: number;
   cy: number;
-  radius: number;
+  /** Horizontal semi-axis. */
+  rx: number;
+  /** Vertical semi-axis. */
+  ry: number;
   isSubOrbit: boolean;
 }
 
@@ -265,6 +303,46 @@ export function getNodeRadius(role: GraphNodeRole): number {
   }
 }
 
+/** Card-planet footprint for a role (fixed per role so the layout never depends on text). */
+export function getNodeCardGeometry(role: GraphNodeRole): NodeCardGeometry {
+  const radius = getNodeRadius(role);
+  const crown = role === "leader" || role === "subleader" ? CROWN_SPACE : 0;
+  const width =
+    role === "leader"
+      ? LEADER_CARD_WIDTH
+      : role === "subleader"
+        ? SUBLEADER_CARD_WIDTH
+        : VASSAL_CARD_WIDTH;
+  const top = -(radius + crown);
+  const bottom = radius + CARD_BODY_HEIGHT;
+  return { width, height: bottom - top, top, bottom };
+}
+
+interface FootprintBox {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+function footprintBox(pos: NodePosition, card: NodeCardGeometry): FootprintBox {
+  return {
+    minX: pos.x - card.width / 2,
+    maxX: pos.x + card.width / 2,
+    minY: pos.y + card.top,
+    maxY: pos.y + card.bottom,
+  };
+}
+
+function boxesCollide(a: FootprintBox, b: FootprintBox, gap: number): boolean {
+  return (
+    a.minX < b.maxX + gap &&
+    b.minX < a.maxX + gap &&
+    a.minY < b.maxY + gap &&
+    b.minY < a.maxY + gap
+  );
+}
+
 function emptyTraffic(): DirectionalTraffic {
   return {
     delivered: 0,
@@ -348,18 +426,11 @@ interface PlacedConstellation {
   nodeCount: number;
 }
 
-interface SubtreeFootprint {
-  /** Radius of this node's own child orbit (0 if leaf). */
-  orbitRadius: number;
-  /** Angular arc span (radians) occupied by its outward fan (for sub-leaders). */
-  fanSpan: number;
-  /** Tangential half-width needed around the parent orbit so siblings never collide. */
-  tangentialHalf: number;
-}
-
 /**
- * Places a single team constellation in local coordinates (root leader at 0,0),
- * with vassals evenly spaced on a concentric orbit and sub-leaders fanning outward.
+ * Places a single team constellation in local coordinates (root leader orb at 0,0): direct
+ * vassals sit on an elliptical orbit, sub-leaders fan their own vassals outward. Radii start
+ * small and grow step by step until no two card footprints collide, so the result stays compact,
+ * overlap-free and fully deterministic for the same input.
  */
 function layoutSingleConstellation(
   rootId: string,
@@ -367,162 +438,127 @@ function layoutSingleConstellation(
   childrenByParent: ReadonlyMap<string, string[]>,
 ): PlacedConstellation {
   const root = nodeById.get(rootId)!;
-  const positions = new Map<string, NodePosition>();
-  const orbits: ConstellationOrbitRing[] = [];
-  const footprints = new Map<string, SubtreeFootprint>();
 
-  // Bottom-up pass: estimate tangential clearance & mini-orbit radius for sub-leaders.
-  function measure(id: string, depth: number): SubtreeFootprint {
-    const cached = footprints.get(id);
-    if (cached) return cached;
-
-    const node = nodeById.get(id)!;
-    const kids = childrenByParent.get(id) ?? [];
-    const ownHalf = node.radius + 32; // circle + title width clearance
-
-    if (kids.length === 0) {
-      const fp: SubtreeFootprint = { orbitRadius: 0, fanSpan: 0, tangentialHalf: ownHalf };
-      footprints.set(id, fp);
-      return fp;
+  // Descendant counts weight the angular wedge of each direct vassal (sub-leaders need room).
+  const descendantCount = new Map<string, number>();
+  const parentOf = new Map<string, string>();
+  const countDescendants = (id: string): number => {
+    const cached = descendantCount.get(id);
+    if (cached !== undefined) return cached;
+    let total = 0;
+    for (const cid of childrenByParent.get(id) ?? []) {
+      parentOf.set(cid, id);
+      total += 1 + countDescendants(cid);
     }
+    descendantCount.set(id, total);
+    return total;
+  };
+  countDescendants(rootId);
 
-    const childFps = kids.map((cid) => measure(cid, depth + 1));
+  function place(primaryRy: number, fanRadius: number) {
+    const positions = new Map<string, NodePosition>([[rootId, { x: 0, y: 0 }]]);
+    const orbits: ConstellationOrbitRing[] = [];
 
-    if (depth === 0) {
-      // Full 360° orbit around the root leader.
-      const totalArcNeeded = childFps.reduce((sum, fp) => sum + fp.tangentialHalf * 2 + 24, 0);
-      const minRadiusForCircumference = totalArcNeeded / (2 * Math.PI);
-      const orbitRadius = Math.round(
-        Math.max(
-          kids.length === 1 ? 140 : PRIMARY_ORBIT_BASE,
-          minRadiusForCircumference,
-        ),
-      );
-      const fp: SubtreeFootprint = {
-        orbitRadius,
-        fanSpan: Math.PI * 2,
-        tangentialHalf: orbitRadius + VASSAL_RADIUS + 36,
-      };
-      footprints.set(id, fp);
-      return fp;
+    const placeFan = (parentId: string, px: number, py: number, outward: number): void => {
+      const kids = childrenByParent.get(parentId) ?? [];
+      if (kids.length === 0) return;
+      const frx = Math.round(fanRadius * 1.3);
+      const fry = Math.round(fanRadius);
+      orbits.push({ centerId: parentId, cx: px, cy: py, rx: frx, ry: fry, isSubOrbit: true });
+      const span = kids.length === 1 ? 0 : Math.min(Math.PI * 0.95, 0.62 * (kids.length - 1));
+      const step = kids.length === 1 ? 0 : span / (kids.length - 1);
+      kids.forEach((cid, i) => {
+        const angle = outward - span / 2 + i * step;
+        const x = Math.round(px + Math.cos(angle) * frx);
+        const y = Math.round(py + Math.sin(angle) * fry);
+        positions.set(cid, { x, y });
+        placeFan(cid, x, y, angle);
+      });
+    };
+
+    const rootKids = childrenByParent.get(rootId) ?? [];
+    if (rootKids.length > 0) {
+      const ry = Math.round(primaryRy);
+      const rx = Math.round(primaryRy * ORBIT_ASPECT);
+      orbits.push({ centerId: rootId, cx: 0, cy: 0, rx, ry, isSubOrbit: false });
+
+      const weights = rootKids.map((cid) => 1 + 0.75 * (descendantCount.get(cid) ?? 0));
+      const total = weights.reduce((a, b) => a + b, 0);
+      const n = rootKids.length;
+      // 1 vassal: to the right. 2: right and left. 3+: the first one on top, clockwise.
+      const start =
+        n === 1 ? -Math.PI : n === 2 ? -Math.PI / 2 : -Math.PI / 2 - (weights[0] / total) * Math.PI;
+
+      let cumulative = 0;
+      rootKids.forEach((cid, i) => {
+        const angle = start + ((cumulative + weights[i] / 2) / total) * Math.PI * 2;
+        cumulative += weights[i];
+        const x = Math.round(Math.cos(angle) * rx);
+        const y = Math.round(Math.sin(angle) * ry);
+        positions.set(cid, { x, y });
+        placeFan(cid, x, y, Math.atan2(y, x));
+      });
     }
-
-    // Sub-leader: fan children outward along an arc centered on the parent->subleader ray.
-    const fanSpan =
-      kids.length === 1
-        ? 0
-        : Math.min(Math.PI * 0.84, Math.max(0.68, (kids.length - 1) * 0.54));
-    const childArcNeed = childFps.reduce((sum, fp) => sum + fp.tangentialHalf * 2 + 16, 0);
-    const orbitRadius = Math.round(
-      Math.max(
-        SUB_ORBIT_BASE,
-        fanSpan > 0 ? childArcNeed / Math.max(0.85, fanSpan) : SUB_ORBIT_BASE,
-      ),
-    );
-    const maxChildHalf = Math.max(...childFps.map((fp) => fp.tangentialHalf));
-    const tangentialHalf = Math.max(
-      ownHalf,
-      kids.length === 1
-        ? maxChildHalf
-        : orbitRadius * Math.sin(fanSpan / 2) + maxChildHalf,
-    );
-
-    const fp: SubtreeFootprint = { orbitRadius, fanSpan, tangentialHalf };
-    footprints.set(id, fp);
-    return fp;
+    return { positions, orbits };
   }
 
-  const rootFp = measure(rootId, 0);
-  positions.set(rootId, { x: 0, y: 0 });
-
-  // Place direct children around root on its primary orbital ring.
-  const rootKids = childrenByParent.get(rootId) ?? [];
-  if (rootKids.length > 0) {
-    const r = rootFp.orbitRadius;
-    orbits.push({ centerId: rootId, cx: 0, cy: 0, radius: r, isSubOrbit: false });
-
-    const weights = rootKids.map((cid) => (footprints.get(cid)?.tangentialHalf ?? 52) * 2 + 24);
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-
-    // Choose a clean start angle so nodes don't sit directly on top of crown/title for small N.
-    let startAngle = -Math.PI / 2;
-    if (rootKids.length === 1) startAngle = 0;
-    else if (rootKids.length === 2) startAngle = -Math.PI * 0.14;
-    else if (rootKids.length === 4) startAngle = -Math.PI / 4;
-
-    let accAngle = startAngle;
-    for (let i = 0; i < rootKids.length; i++) {
-      const cid = rootKids[i];
-      const wedge = (weights[i] / totalWeight) * Math.PI * 2;
-      const angle = rootKids.length <= 2 ? startAngle + i * Math.PI : accAngle + wedge / 2;
-      const cx = Math.round(Math.cos(angle) * r);
-      const cy = Math.round(Math.sin(angle) * r);
-      positions.set(cid, { x: cx, y: cy });
-      placeSubOrbit(cid, cx, cy, angle);
-      accAngle += wedge;
+  const hasCollision = (positions: ReadonlyMap<string, NodePosition>): boolean => {
+    const ids = Array.from(positions.keys());
+    const boxes = ids.map((id) => footprintBox(positions.get(id)!, nodeById.get(id)!.card));
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        const related = parentOf.get(ids[i]) === ids[j] || parentOf.get(ids[j]) === ids[i];
+        if (boxesCollide(boxes[i], boxes[j], related ? PARENT_CHILD_GAP : SIBLING_GAP)) return true;
+      }
     }
+    return false;
+  };
+
+  let primaryRy = PRIMARY_ORBIT_BASE;
+  let fanRadius = SUB_ORBIT_BASE;
+  let placed = place(primaryRy, fanRadius);
+  for (let iter = 0; iter < MAX_LAYOUT_ITERATIONS && hasCollision(placed.positions); iter++) {
+    primaryRy += 12;
+    fanRadius += 10;
+    placed = place(primaryRy, fanRadius);
   }
+  const { positions, orbits } = placed;
 
-  function placeSubOrbit(parentId: string, px: number, py: number, outwardAngle: number): void {
-    const kids = childrenByParent.get(parentId) ?? [];
-    if (kids.length === 0) return;
-
-    const fp = footprints.get(parentId)!;
-    const r = fp.orbitRadius;
-    orbits.push({ centerId: parentId, cx: px, cy: py, radius: r, isSubOrbit: true });
-
-    if (kids.length === 1) {
-      const cid = kids[0];
-      const cx = Math.round(px + Math.cos(outwardAngle) * r);
-      const cy = Math.round(py + Math.sin(outwardAngle) * r);
-      positions.set(cid, { x: cx, y: cy });
-      placeSubOrbit(cid, cx, cy, outwardAngle);
-      return;
-    }
-
-    const span = fp.fanSpan;
-    const start = outwardAngle - span / 2;
-    const step = span / (kids.length - 1);
-    for (let i = 0; i < kids.length; i++) {
-      const cid = kids[i];
-      const angle = start + i * step;
-      const cx = Math.round(px + Math.cos(angle) * r);
-      const cy = Math.round(py + Math.sin(angle) * r);
-      positions.set(cid, { x: cx, y: cy });
-      placeSubOrbit(cid, cx, cy, angle);
-    }
-  }
-
-  // Compute tight bounding box across all placed nodes + orbital rings.
+  // Tight bounding box across every card footprint and the primary orbit.
   let minX = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
-
   for (const [id, pos] of positions) {
-    const n = nodeById.get(id)!;
-    const extraTop = n.isLeader ? 24 : 10;
-    const extraBottom = 34; // title below circle
-    const extraSide = 22; // title width clearance
-    minX = Math.min(minX, pos.x - n.radius - extraSide);
-    maxX = Math.max(maxX, pos.x + n.radius + extraSide);
-    minY = Math.min(minY, pos.y - n.radius - extraTop);
-    maxY = Math.max(maxY, pos.y + n.radius + extraBottom);
+    const box = footprintBox(pos, nodeById.get(id)!.card);
+    minX = Math.min(minX, box.minX);
+    maxX = Math.max(maxX, box.maxX);
+    minY = Math.min(minY, box.minY);
+    maxY = Math.max(maxY, box.maxY);
   }
-
   for (const orbit of orbits) {
-    if (!orbit.isSubOrbit) {
-      minX = Math.min(minX, orbit.cx - orbit.radius - 14);
-      maxX = Math.max(maxX, orbit.cx + orbit.radius + 14);
-      minY = Math.min(minY, orbit.cy - orbit.radius - 14);
-      maxY = Math.max(maxY, orbit.cy + orbit.radius + 14);
-    }
+    if (orbit.isSubOrbit) continue;
+    minX = Math.min(minX, orbit.cx - orbit.rx - 14);
+    maxX = Math.max(maxX, orbit.cx + orbit.rx + 14);
+    minY = Math.min(minY, orbit.cy - orbit.ry - 14);
+    maxY = Math.max(maxY, orbit.cy + orbit.ry + 14);
   }
 
-  const cx = Math.round((minX + maxX) / 2);
-  const cy = Math.round((minY + maxY) / 2);
-  const rx = Math.round((maxX - minX) / 2 + HALO_PADDING_X);
-  const ry = Math.round((maxY - minY) / 2 + HALO_PADDING_Y);
+  return finishConstellation(rootId, root, positions, orbits, { minX, minY, maxX, maxY });
+}
+
+/** Wraps a placed group's bounding box in its workspace halo and packing box. */
+function finishConstellation(
+  rootId: string,
+  root: Pick<GraphNodeModel, "workspaceName" | "workspaceColorIndex">,
+  positions: Map<string, NodePosition>,
+  orbits: ConstellationOrbitRing[],
+  box: FootprintBox,
+): PlacedConstellation {
+  const cx = Math.round((box.minX + box.maxX) / 2);
+  const cy = Math.round((box.minY + box.maxY) / 2);
+  const rx = Math.round((box.maxX - box.minX) / 2 + HALO_PADDING_X);
+  const ry = Math.round((box.maxY - box.minY) / 2 + HALO_PADDING_Y);
 
   const halo: ConstellationHalo = {
     id: `halo:${rootId}`,
@@ -550,6 +586,18 @@ function layoutSingleConstellation(
     maxY: cy + ry,
     nodeCount: positions.size,
   };
+}
+
+/** A traffic-only session (messages but no team) gets its own small halo. */
+function layoutSingleNode(node: Omit<GraphNodeModel, "position">): PlacedConstellation {
+  const pos = { x: 0, y: 0 };
+  return finishConstellation(
+    node.id,
+    node,
+    new Map([[node.id, pos]]),
+    [],
+    footprintBox(pos, node.card),
+  );
 }
 
 /**
@@ -904,6 +952,7 @@ export function buildSessionGraph(
       receivedDelivered: counts?.receivedDelivered ?? 0,
       receivedFailed: counts?.receivedFailed ?? 0,
       radius: getNodeRadius(role),
+      card: getNodeCardGeometry(role),
     };
   });
 
@@ -916,41 +965,14 @@ export function buildSessionGraph(
     (n) => n.leaderId === null && n.vassalIds.length === 0 && !n.standalone,
   );
 
+  // Teams keep the sidebar's session order (not their size), so a team that grows or shrinks
+  // never swaps places with its neighbours: the layout stays put between updates.
   const placedTeams = rootLeaders
     .map((root) => layoutSingleConstellation(root.id, preById, childrenByParent))
-    .sort((a, b) => {
-      if (b.nodeCount !== a.nodeCount) return b.nodeCount - a.nodeCount;
-      return (sessionOrder.get(a.rootId) ?? 0) - (sessionOrder.get(b.rootId) ?? 0);
-    });
+    .sort((a, b) => (sessionOrder.get(a.rootId) ?? 0) - (sessionOrder.get(b.rootId) ?? 0));
 
   // Pack traffic-only nodes as individual small halos so they never overlap constellations.
-  const placedTrafficNodes: PlacedConstellation[] = trafficOnlyRoots.map((n) => {
-    const r = n.radius + 54;
-    return {
-      rootId: n.id,
-      workspaceName: n.workspaceName,
-      colorIndex: n.workspaceColorIndex,
-      positions: new Map([[n.id, { x: 0, y: 0 }]]),
-      orbits: [],
-      halo: {
-        id: `halo:${n.id}`,
-        rootId: n.id,
-        workspaceName: n.workspaceName,
-        colorIndex: n.workspaceColorIndex,
-        cx: 0,
-        cy: 0,
-        rx: r,
-        ry: r,
-        labelX: 0,
-        labelY: -r + 18,
-      },
-      minX: -r,
-      minY: -r,
-      maxX: r,
-      maxY: r,
-      nodeCount: 1,
-    };
-  });
+  const placedTrafficNodes: PlacedConstellation[] = trafficOnlyRoots.map(layoutSingleNode);
 
   const packed = packConstellations([...placedTeams, ...placedTrafficNodes]);
 
@@ -1095,6 +1117,82 @@ export function computeClippedEdgePath(
     endY,
     midX,
     midY,
+  };
+}
+
+/** A card-planet as seen by edge routing: orb circle plus the card rectangle hanging below it. */
+export interface NodeShape {
+  x: number;
+  y: number;
+  radius: number;
+  card: Pick<NodeCardGeometry, "width" | "bottom">;
+}
+
+/**
+ * Distance along the unit ray (ux, uy) from the orb center to where it leaves the node's
+ * silhouette (the union of the orb circle and the card rectangle `[x ± w/2] × [y, y + bottom]`).
+ */
+export function shapeExitDistance(shape: NodeShape, ux: number, uy: number): number {
+  const halfW = shape.card.width / 2;
+  const tx = ux > 0 ? halfW / ux : ux < 0 ? -halfW / ux : Number.POSITIVE_INFINITY;
+  // The orb center sits on the card's top edge: going up leaves the card at once.
+  const ty = uy > 0 ? shape.card.bottom / uy : uy < 0 ? 0 : Number.POSITIVE_INFINITY;
+  return Math.max(shape.radius, Math.min(tx, ty));
+}
+
+/**
+ * Builds an SVG path between two card-planets, from orb center toward orb center but clipped
+ * where each silhouette ends, so beams never run under their own card and arrowheads stay
+ * visible. Hierarchy edges are straight; traffic-only edges bow gently.
+ */
+export function computeNodeEdgePath(
+  source: NodeShape,
+  target: NodeShape,
+  curved: boolean,
+): ClippedEdgePath {
+  const dx = target.x - source.x;
+  const dy = target.y - source.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) {
+    return computeClippedEdgePath(source, target, curved);
+  }
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const startPad = shapeExitDistance(source, ux, uy) + 6;
+  const endPad = shapeExitDistance(target, -ux, -uy) + 9;
+  if (startPad + endPad >= dist - 12) {
+    // Shapes too close along this line: fall back to plain orb clipping.
+    return computeClippedEdgePath(source, target, curved);
+  }
+  const r = (v: number) => Math.round(v * 10) / 10;
+  const startX = r(source.x + ux * startPad);
+  const startY = r(source.y + uy * startPad);
+  const endX = r(target.x - ux * endPad);
+  const endY = r(target.y - uy * endPad);
+
+  if (!curved) {
+    return {
+      pathD: `M ${startX} ${startY} L ${endX} ${endY}`,
+      startX,
+      startY,
+      endX,
+      endY,
+      midX: r((startX + endX) / 2),
+      midY: r((startY + endY) / 2),
+    };
+  }
+  const span = Math.hypot(endX - startX, endY - startY);
+  const bow = Math.min(54, Math.max(18, span * 0.16));
+  const ctrlX = r((startX + endX) / 2 - uy * bow);
+  const ctrlY = r((startY + endY) / 2 + ux * bow);
+  return {
+    pathD: `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`,
+    startX,
+    startY,
+    endX,
+    endY,
+    midX: r(0.25 * startX + 0.5 * ctrlX + 0.25 * endX),
+    midY: r(0.25 * startY + 0.5 * ctrlY + 0.25 * endY),
   };
 }
 
