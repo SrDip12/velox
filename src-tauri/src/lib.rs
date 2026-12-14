@@ -12,6 +12,8 @@ pub mod usage;
 pub mod git;
 // == Lane K ==
 pub mod connectors;
+// == Lane V1 ==
+pub mod skills;
 
 use crate::domain::config::VeloxConfig;
 use crate::mcp::gateway::McpGatewayManager;
@@ -200,6 +202,14 @@ pub fn run() {
             commands::connectors::restart_connector,
             commands::connectors::search_connector_registry,
             commands::connectors::add_registry_connector,
+            // == Lane V1 ==
+            commands::skills::list_skills,
+            commands::skills::install_catalog_skill,
+            commands::skills::install_skill_from_github,
+            commands::skills::install_skill_from_folder,
+            commands::skills::set_skill_targets,
+            commands::skills::remove_skill,
+            commands::skills::read_skill_content,
             commands::spotify::spotify_state,
             commands::spotify::spotify_login,
             commands::spotify::spotify_cancel_login,
