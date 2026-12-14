@@ -16,3 +16,5 @@ pub mod git;
 pub mod connectors;
 // == Lane V1 ==
 pub mod skills;
+// == Lane V3 ==
+pub mod updater;

@@ -1546,6 +1546,35 @@ export const en = {
   "onboarding.connectors.access.oneClick": "One-click login",
   "onboarding.connectors.access.apiToken": "API token",
   // (end of lane V2)
+
+  // == Lane V3 keys (packaging & updates) go below ==
+  "updater.title": "Automatic updates",
+  "updater.searchDesc": "Check for new Velox releases, download with progress, and restart to install.",
+  "updater.idleDesc": "Installed version v{version}. Check GitHub Releases for signed updates.",
+  "updater.checkingDesc": "Checking for newer Velox releases…",
+  "updater.upToDateDesc": "You already have the latest version (v{version}) · Checked at {time}.",
+  "updater.availableDesc": "Velox v{version} is ready to download and install.",
+  "updater.availableWithDateDesc": "Velox v{version} ({date}) is ready to download and install.",
+  "updater.downloadingDesc": "Downloading Velox v{version}…",
+  "updater.readyDesc": "Velox v{version} is ready. Restart to finish installing.",
+  "updater.errorDesc": "Could not complete the update check. Try again in a moment.",
+  "updater.unconfiguredDesc": "Automatic updates are not configured in this local build.",
+  "updater.badge.local": "Local build",
+  "updater.badge.upToDate": "Up to date",
+  "updater.badge.downloading": "Downloading",
+  "updater.badge.ready": "Ready to restart",
+  "updater.badge.error": "Error",
+  "updater.action.check": "Check for updates",
+  "updater.action.checking": "Checking…",
+  "updater.action.install": "Download & install",
+  "updater.action.restart": "Restart Velox",
+  "updater.action.retry": "Retry",
+  "updater.releaseNotes": "What's new",
+  "updater.err.generic": "Could not check for updates right now.",
+  "updater.err.download": "Could not download the update package.",
+  "updater.openFolder": "Open folder",
+  "updater.openFolderErr": "Could not open the configuration folder in Explorer.",
+  // (end of lane V3)
   // (end of lane V)
 } as const;
 
