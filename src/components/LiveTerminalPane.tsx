@@ -674,12 +674,19 @@ export const LiveTerminalPane = memo(function LiveTerminalPane({
       dataDisposable.dispose();
       window.clearTimeout(copyNoticeTimerRef.current);
       setCopyNotice(null);
-      webglRef.current?.dispose();
+      // == Lane T == xterm 5.5's Viewport schedules `setTimeout(syncScrollArea)` on open();
+      // disposing synchronously (fast unmount, StrictMode double mount) lets that timer hit a
+      // torn-down renderer ("reading 'dimensions'"). Dispose one macrotask later so any timer
+      // queued by open() runs first; every listener above is already detached.
+      const webgl = webglRef.current;
       webglRef.current = null;
-      fitAddon.dispose();
-      term.dispose();
       termRef.current = null;
       fitAddonRef.current = null;
+      window.setTimeout(() => {
+        webgl?.dispose();
+        fitAddon.dispose();
+        term.dispose();
+      }, 0);
     };
     // Intentionally mount/unmount strictly on session identity
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -15,6 +15,7 @@ import type { SessionRecord, WorkspaceConfig } from "../../types/ipc";
 import type { SessionHierarchy } from "../../lib/sessionHierarchy";
 import { findMatchingWorkspace, getFolderBasename } from "../../lib/workspaces";
 import { useT } from "../../i18n";
+import { KeepAwakeMenuItem } from "./KeepAwakeButton"; // == Lane S ==
 
 export type ContextMenuState =
   | { kind: "session"; sessionId: string; x: number; y: number }
@@ -129,6 +130,9 @@ export function SidebarContextMenu({
               </>
             )}
           </button>
+
+          {/* == Lane S == */}
+          <KeepAwakeMenuItem session={menuSession} onDone={onCloseMenu} />
 
           <button
             type="button"

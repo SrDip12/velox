@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "../lib/errors";
+import { onKeepAwakeEvent } from "../lib/keepAwake"; // == Lane S ==
 import { uniqueSessionTitle } from "../lib/sessionTitles";
 import { getFolderBasename } from "../lib/workspaces";
 import { veloxApi } from "../lib/tauri";
@@ -155,6 +156,16 @@ export function useSessions() {
       unlistenSpawnFailed?.();
     };
   }, []);
+
+  // == Lane S == "always awake" toggles made from the sidebar, menu, palette or settings.
+  useEffect(
+    () =>
+      onKeepAwakeEvent((ev) => {
+        if ("session" in ev) setSessions((prev) => upsertSession(prev, ev.session));
+        else setError(ev.error);
+      }),
+    [],
+  );
 
   const refreshRecentDirs = useCallback(async () => {
     try {

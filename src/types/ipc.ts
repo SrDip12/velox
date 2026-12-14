@@ -42,6 +42,9 @@ export interface SessionRecord {
   // == Lane I ==
   /** Git worktree Velox created for this session (absent/null: plain folder). */
   worktree?: WorktreeInfo | null;
+  // == Round 5 (lane S) ==
+  /** Pinned awake: never auto-hibernated nor put to sleep in bulk; woken on startup. */
+  keepAwake?: boolean;
 }
 
 // == Lane I ==

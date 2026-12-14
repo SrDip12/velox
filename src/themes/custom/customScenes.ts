@@ -650,3 +650,73 @@ export function createMatrixScene(mode: ColorMode = "dark"): Scene {
     mascot: matrixMascot,
   });
 }
+
+/* ---- 8. Obsidian Gold: Burnished Diamond Prism & Gilded Owl -------------------------- */
+
+const obsidianMascot = makePixelMascot({
+  bodyMap: [
+    "..A.....A..",
+    ".BLLLLLLLB.",
+    ".BBEBBBEBB.",
+    ".BBBBABBBB.",
+    ".BBBBBBBBB.",
+    "..BBDBDBB..",
+    "...BBBBB...",
+    "...B...B...",
+  ],
+  feet: ["...B...B...", "..B.....B.."],
+  colors: {
+    B: "#E2B366",
+    L: "#F6DFB0",
+    A: "#C9923B",
+    E: "#0C0C0F",
+    D: "#3B2D16",
+  },
+  blinkBg: "#E2B366",
+  bob: 3,
+});
+
+export function createObsidianScene(mode: ColorMode = "dark"): Scene {
+  const light = mode === "light";
+  return createSpriteScene({
+    seed: 311,
+    haloColor: light ? "rgba(164, 114, 34, 0.24)" : "rgba(226, 179, 102, 0.30)",
+    cloudLow: light ? "rgba(156, 112, 42, 0.075)" : "rgba(226, 179, 102, 0.065)",
+    cloudHigh: light ? "rgba(184, 136, 56, 0.11)" : "rgba(243, 212, 152, 0.10)",
+    glow: light ? "rgba(176, 128, 48, 0.16)" : "rgba(226, 179, 102, 0.08)",
+    ...(light
+      ? {
+          secondaryGlow: "rgba(210, 168, 92, 0.14)",
+          starOpacityScale: 0,
+          ambientAlphaMax: 0.20,
+          ambientPixelsOnly: true,
+          sparkAlpha: 0.48,
+          mascotAlpha: 0.88,
+        }
+      : {}),
+    ambientColors: light ? ["#B07B22", "#8C5E14", "#C9923B"] : ["#F3D498", "#E2B366", "#B88435"],
+    ambientGlyphs: ["◆", "◇", "·", "+", "✦"],
+    sparkColors: light ? ["#9E6C1A", "#B8822A", "#D29B3E"] : ["#FBF1D6", "#F3D498", "#E2B366"],
+    emblemAlpha: light ? 0.68 : 0.86,
+    createEmblem: () =>
+      createShapeEmblem({
+        shades: light
+          ? ["#E8CFA0", "#D4B172", "#B88C44", "#986B24", "#785012"]
+          : ["#FBF1D6", "#F3D498", "#E2B366", "#B28036", "#6D4B1A"],
+        ink: light ? "rgba(248, 244, 236, 0.55)" : "rgba(12, 12, 15, 0.65)",
+        sweepSpeed: 0.9,
+        floatPx: 4,
+        floatSpeed: 0.85,
+        // Faceted diamond prism with an inner jewel cutout
+        test: (nx, ny) => {
+          const manhattan = Math.abs(nx) * 1.08 + Math.abs(ny) * 0.92;
+          if (manhattan > 0.94) return false;
+          const inner = Math.abs(nx) * 1.1 + Math.abs(ny) * 0.95;
+          return inner > 0.34 || inner < 0.16;
+        },
+        shadeAt: (cell, _t, cosSweep, sinSweep) =>
+          0.32 + cell.dist * 0.36 + cell.dither * 0.14 - (cell.cosA * cosSweep + cell.sinA * sinSweep) * 0.28,
+      }),
+    mascot: obsidianMascot,
+  });
+}

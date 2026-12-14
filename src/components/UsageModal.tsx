@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -10,12 +10,10 @@ import {
   Plus,
   RefreshCw,
   Trash2,
-  X,
 } from "lucide-react";
 import { openDailyStats } from "../lib/dailyStatsRecorder";
 import { getErrorMessage } from "../lib/errors";
 import { DEFAULT_USAGE_CONFIG, veloxApi } from "../lib/tauri";
-import { useBackdropClose } from "../lib/useBackdropClose";
 import {
   accountName,
   formatAgo,
@@ -37,6 +35,7 @@ import type {
 } from "../types/ipc";
 import { AgentIcon } from "./icons/AgentIcons";
 import { NumberedAgentIcon } from "./UsageMeters";
+import { Badge, IconButton, ModalShell } from "./ui";
 import { useT, type MessageKey } from "../i18n";
 
 export interface UsageModalProps {
@@ -67,7 +66,7 @@ const ICON_OPTIONS: { value: AgentKind; label: string }[] = [
 ];
 
 const inputClass =
-  "h-7 px-2 rounded-md bg-[var(--velox-canvas)] border border-[var(--velox-border)] text-[12px] text-[var(--velox-ink)] focus:outline-none focus:border-[var(--velox-accent)]/60";
+  "h-7 px-2 rounded-[var(--velox-radius-sm)] bg-[var(--velox-canvas)] border border-[var(--velox-border-strong)] text-[length:var(--velox-text-sm)] text-[var(--velox-ink)] focus:border-[var(--velox-accent)]";
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -108,7 +107,7 @@ function WindowBar({ w, cfg }: { w: UsageWindow; cfg: UsageConfig }) {
       <span className="w-10 text-right font-mono tabular-nums" style={{ color }}>
         {formatPercent(w.usedPercent)}
       </span>
-      <span className="w-28 shrink-0 text-[var(--velox-ink-faint)] truncate">
+      <span className="w-28 shrink-0 text-[var(--velox-ink-muted)] truncate">
         {reset ? t("usage.resets", { when: reset }) : ""}
       </span>
     </div>
@@ -132,7 +131,6 @@ export function UsageModal({
   onSave,
 }: UsageModalProps) {
   const t = useT();
-  const backdropClose = useBackdropClose(onClose);
   const [draft, setDraft] = useState<UsageConfig>(() => ({
     ...DEFAULT_USAGE_CONFIG,
     ...config,
@@ -140,19 +138,6 @@ export function UsageModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [tests, setTests] = useState<Record<string, { result?: UsageCommandTest; error?: string; running?: boolean }>>({});
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, onClose]);
 
   const accounts = useMemo(
     () => (snapshot ? sortAccounts(snapshot.accounts, draft) : []),
@@ -249,9 +234,9 @@ export function UsageModal({
     return (
       <div
         key={account.id}
-        className="px-3 py-2.5 rounded-lg bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] space-y-2"
+        className="px-3 py-2.5 rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] space-y-2"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <NumberedAgentIcon account={account} className="w-4 h-4" dimmed={noData || hidden} />
           <input
             value={draft.labels[account.id] ?? ""}
@@ -261,46 +246,43 @@ export function UsageModal({
             className={`${inputClass} flex-1 min-w-0 ml-1`}
           />
           {account.account && (
-            <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--velox-tint)] text-[var(--velox-ink-muted)] max-w-[140px] truncate">
+            <Badge tone="neutral" size="xs" maxWidth="140px" title={account.account}>
               {account.account}
-            </span>
+            </Badge>
           )}
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            label={t("usage.moveUp")}
             onClick={() => move(account.id, -1)}
             disabled={i === 0}
-            title={t("usage.moveUp")}
-            className="h-6 w-6 flex items-center justify-center rounded text-[var(--velox-ink-soft)] hover:bg-[var(--velox-hover)] disabled:opacity-30 cursor-pointer disabled:cursor-default"
           >
             <ArrowUp className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={t("usage.moveDown")}
             onClick={() => move(account.id, 1)}
             disabled={i === accounts.length - 1}
-            title={t("usage.moveDown")}
-            className="h-6 w-6 flex items-center justify-center rounded text-[var(--velox-ink-soft)] hover:bg-[var(--velox-hover)] disabled:opacity-30 cursor-pointer disabled:cursor-default"
           >
             <ArrowDown className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={hidden ? t("usage.showInBar") : t("usage.hideFromBar")}
             onClick={() => toggleHidden(account.id)}
-            title={hidden ? t("usage.showInBar") : t("usage.hideFromBar")}
-            className="h-6 w-6 flex items-center justify-center rounded text-[var(--velox-ink-soft)] hover:bg-[var(--velox-hover)] cursor-pointer"
           >
             {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-          </button>
+          </IconButton>
         </div>
         {account.windows.map((w) => (
           <WindowBar key={w.label} w={w} cfg={draft} />
         ))}
         {(account.message || account.updatedAt) && (
           <p
-            className={`text-[11px] ${
+            className={`text-[length:var(--velox-text-xs)] ${
               account.status === "error" || account.status === "stale"
                 ? "text-[var(--velox-warning-text)]"
-                : "text-[var(--velox-ink-faint)]"
+                : "text-[var(--velox-ink-muted)]"
             }`}
           >
             {account.message}
@@ -314,64 +296,65 @@ export function UsageModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--velox-backdrop)] backdrop-blur-[5px] p-4 animate-velox-fade-in"
-      {...backdropClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="velox-usage-title"
-    >
-      <div className="w-full max-w-[620px] bg-[var(--velox-modal-bg)] border border-[var(--velox-border-strong)] rounded-xl shadow-[var(--velox-shadow-modal)] overflow-hidden animate-velox-pop-in flex flex-col max-h-[88vh]">
-        <div className="px-5 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Gauge className="w-4 h-4 text-[var(--velox-accent-soft)]" />
-            <h2 id="velox-usage-title" className="text-[14.5px] font-medium text-[var(--velox-ink)]">
-              {t("usage.title")}
-            </h2>
-            {snapshot && (
-              <span className="text-[11px] text-[var(--velox-ink-faint)]">
-                {t("usage.updated", { ago: formatAgo(snapshot.refreshedAt) })}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                openDailyStats();
-              }}
-              title={t("dailyStats.openButton.tooltip")}
-              className="h-7 px-2 flex items-center gap-1.5 rounded-md text-[11.5px] text-[var(--velox-accent-soft)] bg-[var(--velox-accent)]/14 hover:bg-[var(--velox-accent)]/24 border border-[var(--velox-accent)]/28 cursor-pointer mr-1"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              {t("dailyStats.openButton")}
-            </button>
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={loading}
-              title={t("usage.refresh.tooltip")}
-              aria-label={t("usage.refresh.aria")}
-              className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            </button>
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      title={t("usage.title")}
+      subtitle={snapshot ? t("usage.updated", { ago: formatAgo(snapshot.refreshedAt) }) : undefined}
+      icon={<Gauge />}
+      width="lg"
+      titleId="velox-usage-title"
+      headerActions={
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openDailyStats();
+            }}
+            title={t("dailyStats.openButton.tooltip")}
+            className="h-7 px-2 flex items-center gap-1.5 rounded-[var(--velox-radius-sm)] text-[11.5px] text-[var(--velox-accent-text,var(--velox-accent-soft))] bg-[var(--velox-accent)]/14 hover:bg-[var(--velox-accent)]/24 border border-[var(--velox-accent)]/28 cursor-pointer"
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            {t("dailyStats.openButton")}
+          </button>
+          <IconButton
+            label={t("usage.refresh.aria")}
+            title={t("usage.refresh.tooltip")}
+            onClick={onRefresh}
+            disabled={loading}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          </IconButton>
+        </>
+      }
+      footer={
+        <div className="w-full flex items-center justify-between gap-3">
+          <span className="text-[11.5px] text-[var(--velox-danger-text)] truncate">{saveError}</span>
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              aria-label={t("common.close")}
-              className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] cursor-pointer"
+              className="h-8 px-3 rounded-[var(--velox-radius-md)] text-[length:var(--velox-text-sm)] text-[var(--velox-ink-secondary)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              {t("common.cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={!canSave}
+              className="h-8 px-4 rounded-[var(--velox-radius-md)] bg-[var(--velox-accent)] hover:brightness-110 text-[var(--velox-accent-fg)] text-[length:var(--velox-text-sm)] font-semibold disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {saving ? t("common.saving") : t("common.save")}
             </button>
           </div>
         </div>
-
-        <div className="p-5 space-y-5 overflow-y-auto">
+      }
+    >
+        <div className="space-y-5">
           {/* General */}
           <section className="space-y-2.5">
-            <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
+            <h3 className="text-[length:var(--velox-text-xs)] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
               {t("usage.section.titlebar")}
             </h3>
             <div className="flex items-center justify-between text-[12.5px] text-[var(--velox-ink-secondary)]">
@@ -434,7 +417,7 @@ export function UsageModal({
               </div>
             </div>
             {!warnValid && (
-              <p className="text-[11px] text-[var(--velox-danger-text)]">
+              <p className="text-[length:var(--velox-text-xs)] text-[var(--velox-danger-text)]">
                 {t("usage.thresholdError")}
               </p>
             )}
@@ -442,18 +425,18 @@ export function UsageModal({
 
           {/* Accounts */}
           <section className="space-y-2">
-            <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
+            <h3 className="text-[length:var(--velox-text-xs)] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
               {t("usage.section.accounts")}
             </h3>
             {error && <p className="text-[11.5px] text-[var(--velox-danger-text)]">{error}</p>}
             {accounts.length === 0 ? (
-              <p className="text-[12px] text-[var(--velox-ink-muted)]">
+              <p className="text-[length:var(--velox-text-sm)] text-[var(--velox-ink-muted)]">
                 {loading ? t("usage.measuring") : t("usage.noAccounts")}
               </p>
             ) : (
               accounts.map(renderAccount)
             )}
-            <p className="text-[11px] text-[var(--velox-ink-faint)]">
+            <p className="text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)]">
               {t("usage.accountsHint.prefix")} (<code>~/.claude-&lt;{t("usage.accountsHint.name")}&gt;</code>,{" "}
               <code>~/.codex-&lt;{t("usage.accountsHint.name")}&gt;</code>) {t("usage.accountsHint.suffix")}
             </p>
@@ -462,19 +445,19 @@ export function UsageModal({
           {/* Custom sources */}
           <section className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
+              <h3 className="text-[length:var(--velox-text-xs)] font-medium uppercase tracking-wider text-[var(--velox-ink-muted)]">
                 {t("usage.section.custom")}
               </h3>
               <button
                 type="button"
                 onClick={addSource}
-                className="h-6 px-2 flex items-center gap-1 rounded-md text-[11.5px] text-[var(--velox-accent-soft)] bg-[var(--velox-accent)]/14 hover:bg-[var(--velox-accent)]/24 border border-[var(--velox-accent)]/28 cursor-pointer"
+                className="h-6 px-2 flex items-center gap-1 rounded-[var(--velox-radius-sm)] text-[11.5px] text-[var(--velox-accent-text,var(--velox-accent-soft))] bg-[var(--velox-accent)]/14 hover:bg-[var(--velox-accent)]/24 border border-[var(--velox-accent)]/28 cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
                 {t("common.add")}
               </button>
             </div>
-            <p className="text-[11px] text-[var(--velox-ink-faint)] leading-relaxed">
+            <p className="text-[length:var(--velox-text-xs)] text-[var(--velox-ink-muted)] leading-relaxed">
               {t("usage.customHint.prefix")} <code>{"{\"percent\": 42}"}</code>,{" "}
               <code>{"{\"used\": 30, \"limit\": 120}"}</code> {t("usage.customHint.or")}{" "}
               <code>{"{\"windows\": [{\"label\": \"5h\", \"percent\": 12}]}"}</code>.{" "}
@@ -485,7 +468,7 @@ export function UsageModal({
               return (
                 <div
                   key={source.id}
-                  className="px-3 py-2.5 rounded-lg bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] space-y-2"
+                  className="px-3 py-2.5 rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)]/70 border border-[var(--velox-border-subtle)] space-y-2"
                 >
                   <div className="flex items-center gap-2">
                     <AgentIcon kind={source.icon} className="w-4 h-4 shrink-0" active={source.enabled} />
@@ -513,14 +496,14 @@ export function UsageModal({
                       onChange={(v) => updateSource(source.id, { enabled: v })}
                       label={t("usage.source.enabled")}
                     />
-                    <button
-                      type="button"
+                    <IconButton
+                      size="sm"
+                      tone="danger"
+                      label={t("common.remove")}
                       onClick={() => removeSource(source.id)}
-                      title={t("common.remove")}
-                      className="h-6 w-6 flex items-center justify-center rounded text-[var(--velox-ink-soft)] hover:text-rose-500 hover:bg-[var(--velox-hover)] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </IconButton>
                   </div>
                   <div className="flex items-start gap-2">
                     <textarea
@@ -535,14 +518,14 @@ export function UsageModal({
                       type="button"
                       onClick={() => void testSource(source)}
                       disabled={test?.running || !source.command.trim()}
-                      className="h-7 px-2 flex items-center gap-1 rounded-md text-[11.5px] text-[var(--velox-ink-secondary)] border border-[var(--velox-border)] hover:bg-[var(--velox-hover)] disabled:opacity-50 cursor-pointer"
+                      className="h-7 px-2 flex items-center gap-1 rounded-[var(--velox-radius-sm)] text-[11.5px] text-[var(--velox-ink-secondary)] border border-[var(--velox-border-strong)] hover:bg-[var(--velox-hover)] disabled:opacity-50 cursor-pointer"
                     >
                       <FlaskConical className="w-3 h-3" />
                       {test?.running ? "…" : t("usage.source.test")}
                     </button>
                   </div>
                   {test?.error && (
-                    <p className="text-[11px] text-[var(--velox-danger-text)]">{test.error}</p>
+                    <p className="text-[length:var(--velox-text-xs)] text-[var(--velox-danger-text)]">{test.error}</p>
                   )}
                   {test?.result?.windows.map((w) => <WindowBar key={w.label} w={w} cfg={draft} />)}
                 </div>
@@ -550,28 +533,6 @@ export function UsageModal({
             })}
           </section>
         </div>
-
-        <div className="px-5 py-3 border-t border-[var(--velox-border-subtle)] flex items-center justify-between gap-3">
-          <span className="text-[11.5px] text-[var(--velox-danger-text)] truncate">{saveError}</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-8 px-3 rounded-lg text-[12px] text-[var(--velox-ink-secondary)] hover:bg-[var(--velox-hover)] cursor-pointer"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={!canSave}
-              className="h-8 px-4 rounded-lg bg-[var(--velox-accent)] hover:brightness-110 text-[var(--velox-accent-fg)] text-[12px] font-semibold disabled:opacity-50 cursor-pointer disabled:cursor-default"
-            >
-              {saving ? t("common.saving") : t("common.save")}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

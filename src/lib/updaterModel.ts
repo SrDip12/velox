@@ -1,0 +1,155 @@
+// == Lane V3 == Pure updater domain helpers (no Tauri/React imports, directly unit-tested).
+
+export interface SemverParts {
+  major: number;
+  minor: number;
+  patch: number;
+  prerelease: string | null;
+}
+
+export type UpdateMockMode =
+  | "available"
+  | "upToDate"
+  | "error"
+  | "unconfigured"
+  | "downloading"
+  | "ready";
+
+export interface UpdaterStatusInfo {
+  configured: boolean;
+  currentVersion: string;
+  endpoint: string;
+  configDir: string;
+}
+
+export interface UpdateCheckResponse {
+  status: "unconfigured" | "upToDate" | "available";
+  currentVersion: string;
+  version: string | null;
+  date: string | null;
+  body: string | null;
+  endpoint: string;
+}
+
+export interface UpdateProgressPayload {
+  phase: "downloading" | "finished";
+  downloaded: number;
+  total: number | null;
+}
+
+export type UpdaterUiState =
+  | { kind: "idle" }
+  | { kind: "unconfigured" }
+  | { kind: "checking" }
+  | { kind: "upToDate"; checkedAt: string }
+  | { kind: "available"; version: string; date: string | null; body: string | null }
+  | { kind: "downloading"; version: string; downloaded: number; total: number | null }
+  | { kind: "ready"; version: string }
+  | { kind: "error"; message: string };
+
+const SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+
+/** Parse a semantic version string (e.g. "0.2.0", "v1.4.2-beta.1"). Returns null if invalid. */
+export function parseSemver(raw: string | null | undefined): SemverParts | null {
+  if (!raw) return null;
+  const match = SEMVER_RE.exec(raw.trim());
+  if (!match) return null;
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    prerelease: match[4] ?? null,
+  };
+}
+
+/**
+ * Compare two semver strings: returns -1 if a < b, 0 if equal, 1 if a > b.
+ * Stable release beats prerelease of the same core version (1.0.0 > 1.0.0-rc.1).
+ */
+export function compareVersions(a: string, b: string): number {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return a.localeCompare(b);
+
+  if (pa.major !== pb.major) return pa.major < pb.major ? -1 : 1;
+  if (pa.minor !== pb.minor) return pa.minor < pb.minor ? -1 : 1;
+  if (pa.patch !== pb.patch) return pa.patch < pb.patch ? -1 : 1;
+
+  if (pa.prerelease === pb.prerelease) return 0;
+  if (pa.prerelease === null) return 1;
+  if (pb.prerelease === null) return -1;
+
+  const aIds = pa.prerelease.split(".");
+  const bIds = pb.prerelease.split(".");
+  const len = Math.max(aIds.length, bIds.length);
+  for (let i = 0; i < len; i++) {
+    const ai = aIds[i];
+    const bi = bIds[i];
+    if (ai === undefined) return -1;
+    if (bi === undefined) return 1;
+    const aNum = /^\d+$/.test(ai);
+    const bNum = /^\d+$/.test(bi);
+    if (aNum && bNum) {
+      const diff = Number(ai) - Number(bi);
+      if (diff !== 0) return diff < 0 ? -1 : 1;
+    } else if (aNum !== bNum) {
+      return aNum ? -1 : 1;
+    } else if (ai !== bi) {
+      return ai < bi ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
+export function isNewerVersion(candidate: string, current: string): boolean {
+  return compareVersions(candidate, current) > 0;
+}
+
+/** Format byte counts cleanly for download progress labels (B / KB / MB / GB). */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb >= 100 ? Math.round(kb) : kb.toFixed(1)} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb.toFixed(1)} MB`;
+  const gb = mb / 1024;
+  return `${gb.toFixed(2)} GB`;
+}
+
+/** Compute clamped download progress percentage (0..100), or null when total size is unknown. */
+export function computeProgressPercent(downloaded: number, total: number | null | undefined): number | null {
+  if (total === null || total === undefined || !Number.isFinite(total) || total <= 0) {
+    return null;
+  }
+  if (!Number.isFinite(downloaded) || downloaded <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((downloaded / total) * 100)));
+}
+
+/** Extract up to `maxLines` concise plain-text lines from Markdown release notes. */
+export function summarizeReleaseNotes(body: string | null | undefined, maxLines = 4): string[] {
+  if (!body) return [];
+  const lines = body
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*#+\s*/, "").replace(/^\s*[-*]\s*/, "• ").trim())
+    .filter(Boolean);
+  return lines.slice(0, maxLines);
+}
+
+const VALID_MOCK_MODES = new Set<string>([
+  "available",
+  "upToDate",
+  "error",
+  "unconfigured",
+  "downloading",
+  "ready",
+]);
+
+/** Parse `?updateMock=<mode>` from a query string for local browser testing. */
+export function parseUpdateMockMode(search: string | null | undefined): UpdateMockMode | null {
+  if (!search) return null;
+  const params = new URLSearchParams(search);
+  const raw = params.get("updateMock")?.trim();
+  if (!raw || !VALID_MOCK_MODES.has(raw)) return null;
+  return raw as UpdateMockMode;
+}

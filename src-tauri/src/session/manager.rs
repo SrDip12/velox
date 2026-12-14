@@ -701,6 +701,7 @@ impl SessionManager {
             last_active_at: now_str,
             exit_code: None,
             shared: false,
+            keep_awake: false,
             worktree,
         };
 
@@ -1275,16 +1276,7 @@ impl SessionManager {
     ) -> VeloxResult<Vec<SessionRecord>> {
         let targets: Vec<String> = {
             let guard = self.sessions.read().unwrap_or_else(|e| e.into_inner());
-            guard
-                .iter()
-                .filter(|s| {
-                    matches!(
-                        s.status,
-                        SessionStatus::Running | SessionStatus::Idle | SessionStatus::Blocked
-                    ) && exclude_session_id != Some(s.id.as_str())
-                })
-                .map(|s| s.id.clone())
-                .collect()
+            idle_sleep_targets(&guard, exclude_session_id)
         };
 
         let mut any_slept = false;
@@ -1431,6 +1423,34 @@ impl SessionManager {
                 .find(|s| s.id == session_id)
                 .ok_or_else(|| VeloxError::SessionNotFound(session_id.to_string()))?;
             record.shared = shared;
+            record.clone()
+        };
+
+        self.persist_current_sessions();
+        let _ = app.emit(
+            "session-updated",
+            SessionUpdatedEvent {
+                session: updated.clone(),
+            },
+        );
+        Ok(updated)
+    }
+
+    // == Lane S ==
+    /// Pins (or unpins) a session as "always awake". Does not wake or sleep it by itself.
+    pub fn set_session_keep_awake(
+        &self,
+        app: &AppHandle,
+        session_id: &str,
+        keep_awake: bool,
+    ) -> VeloxResult<SessionRecord> {
+        let updated = {
+            let mut guard = self.sessions.write().unwrap_or_else(|e| e.into_inner());
+            let record = guard
+                .iter_mut()
+                .find(|s| s.id == session_id)
+                .ok_or_else(|| VeloxError::SessionNotFound(session_id.to_string()))?;
+            record.keep_awake = keep_awake;
             record.clone()
         };
 
@@ -1627,16 +1647,12 @@ impl SessionManager {
         let activity = self.last_activity.read().unwrap_or_else(|e| e.into_inner());
         let stale_ids: Vec<String> = {
             let guard = self.sessions.read().unwrap_or_else(|e| e.into_inner());
-            guard
-                .iter()
-                .filter(|s| matches!(s.status, SessionStatus::Idle | SessionStatus::Running))
-                .filter(|s| {
-                    activity.get(&s.id).is_some_and(|last| {
-                        now_ms.saturating_sub(last.load(Ordering::Relaxed)) >= threshold_ms
-                    })
-                })
-                .map(|s| s.id.clone())
-                .collect()
+            stale_session_ids(
+                &guard,
+                |id| activity.get(id).map(|last| last.load(Ordering::Relaxed)),
+                now_ms,
+                threshold_ms,
+            )
         };
         drop(activity);
 
@@ -1842,6 +1858,42 @@ impl SessionManager {
 }
 
 const SPAWN_GRACE_SECS: i64 = 15;
+
+// == Lane S ==
+/// Sessions that "Sleep idle sessions" puts to sleep: every awake one except the excluded
+/// (focused) session and the ones pinned as always awake.
+fn idle_sleep_targets(sessions: &[SessionRecord], exclude_session_id: Option<&str>) -> Vec<String> {
+    sessions
+        .iter()
+        .filter(|s| {
+            matches!(
+                s.status,
+                SessionStatus::Running | SessionStatus::Idle | SessionStatus::Blocked
+            ) && !s.keep_awake
+                && exclude_session_id != Some(s.id.as_str())
+        })
+        .map(|s| s.id.clone())
+        .collect()
+}
+
+/// Sessions that auto-hibernation puts to sleep: running or idle ones with no activity for at
+/// least `threshold_ms`, never the ones pinned as always awake.
+fn stale_session_ids(
+    sessions: &[SessionRecord],
+    last_activity_ms: impl Fn(&str) -> Option<u64>,
+    now_ms: u64,
+    threshold_ms: u64,
+) -> Vec<String> {
+    sessions
+        .iter()
+        .filter(|s| matches!(s.status, SessionStatus::Idle | SessionStatus::Running))
+        .filter(|s| !s.keep_awake)
+        .filter(|s| {
+            last_activity_ms(&s.id).is_some_and(|last| now_ms.saturating_sub(last) >= threshold_ms)
+        })
+        .map(|s| s.id.clone())
+        .collect()
+}
 
 /// Serializes `sessions.json` persistence and always reads the latest in-memory vector while
 /// holding `save_lock`, so concurrent callers can never overwrite newer state with a stale snapshot.
@@ -2580,8 +2632,62 @@ mod tests {
             last_active_at: "2026-11-24T00:00:00Z".to_string(),
             exit_code: None,
             shared: false,
+            keep_awake: false,
             worktree: None,
         }
+    }
+
+    // == Lane S ==
+    fn session_with(id: &str, status: SessionStatus, keep_awake: bool) -> SessionRecord {
+        SessionRecord {
+            status,
+            keep_awake,
+            ..dummy_session(id)
+        }
+    }
+
+    #[test]
+    fn sleep_idle_skips_keep_awake_and_the_excluded_session() {
+        let sessions = vec![
+            session_with("running", SessionStatus::Running, false),
+            session_with("idle", SessionStatus::Idle, false),
+            session_with("blocked", SessionStatus::Blocked, false),
+            session_with("pinned-running", SessionStatus::Running, true),
+            session_with("pinned-idle", SessionStatus::Idle, true),
+            session_with("focused", SessionStatus::Running, false),
+            session_with("sleeping", SessionStatus::Sleeping, false),
+            session_with("exited", SessionStatus::Exited, false),
+        ];
+        assert_eq!(
+            idle_sleep_targets(&sessions, Some("focused")),
+            ["running", "idle", "blocked"]
+        );
+        assert_eq!(
+            idle_sleep_targets(&sessions, None),
+            ["running", "idle", "blocked", "focused"]
+        );
+    }
+
+    #[test]
+    fn auto_hibernate_never_picks_keep_awake_sessions() {
+        let sessions = vec![
+            session_with("stale", SessionStatus::Idle, false),
+            session_with("stale-running", SessionStatus::Running, false),
+            session_with("stale-pinned", SessionStatus::Idle, true),
+            session_with("stale-pinned-running", SessionStatus::Running, true),
+            session_with("fresh", SessionStatus::Idle, false),
+            session_with("stale-blocked", SessionStatus::Blocked, false),
+            session_with("no-activity", SessionStatus::Idle, false),
+        ];
+        let last = |id: &str| match id {
+            "fresh" => Some(9_500),
+            "no-activity" => None,
+            _ => Some(1_000),
+        };
+        assert_eq!(
+            stale_session_ids(&sessions, last, 10_000, 5_000),
+            ["stale", "stale-running"]
+        );
     }
 
     #[test]

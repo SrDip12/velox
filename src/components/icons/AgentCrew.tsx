@@ -218,8 +218,10 @@ function triggerCritterAct(el: HTMLElement, act: "hop" | "blink") {
 
 export const AgentCrew = memo(function AgentCrew({
   onCritterClick,
+  className = "",
 }: {
   onCritterClick?: (kind: AgentKind) => void;
+  className?: string;
 }) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -262,7 +264,7 @@ export const AgentCrew = memo(function AgentCrew({
   return (
     <div
       ref={rootRef}
-      className="velox-crew relative flex items-end justify-around px-5 pt-2.5 pb-2"
+      className={`velox-crew relative flex items-end justify-around px-5 pt-2.5 pb-2 ${className}`}
       aria-label={t("sidebar.agents")}
     >
       {CREW.map((critter) => (
@@ -271,7 +273,7 @@ export const AgentCrew = memo(function AgentCrew({
           type="button"
           title={onCritterClick ? t("launcher.launch", { agent: critter.name }) : critter.name}
           aria-label={onCritterClick ? t("launcher.launch", { agent: critter.name }) : critter.name}
-          className="velox-crew-critter bg-transparent border-0 p-0 focus:outline-none"
+          className="velox-crew-critter bg-transparent border-0 p-0 rounded-[var(--velox-radius-sm)]"
           onClick={(e) => {
             triggerCritterAct(e.currentTarget, "hop");
             onCritterClick?.(critter.kind);

@@ -38,6 +38,8 @@ const ALL_THEME_IDS: AgentThemeId[] = [
   "codex",
   "opencode",
   "aurora",
+  "obsidian",
+  "alabaster",
   "tokyo-night",
   "catppuccin",
   "synthwave",
@@ -46,6 +48,8 @@ const ALL_THEME_IDS: AgentThemeId[] = [
   "gruvbox",
   "matrix",
 ];
+
+const STATIC_ONLY_THEME_IDS = new Set<AgentThemeId>(["default", "alabaster"]);
 
 describe("theme registry (dark + light modes)", () => {
   it("provides stable cached references for every theme in both dark and light modes", () => {
@@ -63,7 +67,7 @@ describe("theme registry (dark + light modes)", () => {
         assert.equal(s1.mode, mode);
         assert.equal(s1.hasScene, false);
 
-        if (id !== "default") {
+        if (!STATIC_ONLY_THEME_IDS.has(id)) {
           assert.equal(a1.hasScene, true, `${id}/${mode} animated should define hasScene`);
           assert.match(
             a1.xterm.background ?? "",

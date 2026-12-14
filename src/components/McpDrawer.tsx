@@ -10,6 +10,7 @@ import { t, useT } from "../i18n";
 import type { McpGatewaySnapshot } from "../types/ipc";
 import { useBackdropClose } from "../lib/useBackdropClose";
 import { SharedStdioSection } from "./mcp/SharedStdioSection";
+import { Badge, IconButton, type BadgeTone } from "./ui";
 
 export interface McpDrawerProps {
   open: boolean;
@@ -30,29 +31,17 @@ function formatIdleCountdown(ms: number | null): string {
 
 function formatModeLabel(mode: McpGatewaySnapshot["mode"]): {
   label: string;
-  className: string;
+  tone: BadgeTone;
 } {
   switch (mode) {
     case "embedded":
-      return {
-        label: t("mcp.mode.embedded"),
-        className: "bg-emerald-500/15 text-[var(--velox-success-text)] border-emerald-500/28",
-      };
+      return { label: t("mcp.mode.embedded"), tone: "success" };
     case "externalAttached":
-      return {
-        label: t("mcp.mode.external"),
-        className: "bg-sky-500/15 text-[var(--velox-info-text)] border-sky-500/28",
-      };
+      return { label: t("mcp.mode.external"), tone: "info" };
     case "error":
-      return {
-        label: t("mcp.mode.error"),
-        className: "bg-rose-500/15 text-[var(--velox-danger-text)] border-rose-500/28",
-      };
+      return { label: t("mcp.mode.error"), tone: "danger" };
     case "disabled":
-      return {
-        label: t("mcp.mode.disabled"),
-        className: "bg-slate-500/15 text-[var(--velox-ink-secondary)] border-slate-500/28",
-      };
+      return { label: t("mcp.mode.disabled"), tone: "neutral" };
   }
 }
 
@@ -70,7 +59,8 @@ export function McpDrawer({
 
   useEffect(() => {
     if (!open) return;
-    requestAnimationFrame(() => drawerRef.current?.focus());
+    const previous = document.activeElement as HTMLElement | null;
+    requestAnimationFrame(() => drawerRef.current?.focus({ preventScroll: true }));
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -79,17 +69,17 @@ export function McpDrawer({
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      if (previous && document.contains(previous)) previous.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
-  const modeBadge = mcp
+  const modeBadge: { label: string; tone: BadgeTone } = mcp
     ? formatModeLabel(mcp.mode)
-    : {
-      label: t("mcp.mode.offline"),
-      className: "bg-slate-500/15 text-slate-400 border-slate-500/25",
-    };
+    : { label: t("mcp.mode.offline"), tone: "neutral" };
 
   const backends = mcp?.backends ?? [];
   const totalRam = Math.round(telemetry?.totalMemoryMb ?? 0);
@@ -116,7 +106,7 @@ export function McpDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[var(--velox-z-modal)] flex justify-end">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-[var(--velox-backdrop-soft)] backdrop-blur-[4px] animate-velox-fade-in"
@@ -130,37 +120,30 @@ export function McpDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t("mcp.title")}
-        className="relative z-10 w-[378px] max-w-[92vw] h-full bg-[var(--velox-modal-bg)] border-l border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-modal)] flex flex-col outline-none animate-velox-slide-in"
+        className="relative z-[var(--velox-z-raised)] w-[378px] max-w-[92vw] h-full bg-[var(--velox-modal-bg)] border-l border-[var(--velox-border-strong)] shadow-[var(--velox-shadow-modal)] flex flex-col outline-none animate-velox-slide-in"
       >
         {/* Header */}
         <div className="px-4 py-3.5 border-b border-[var(--velox-border-subtle)] flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Server className="w-4 h-4 text-[var(--velox-accent-soft)] shrink-0" />
-              <h2 className="text-[14px] font-medium text-[var(--velox-ink)]">
+              <h2 className="text-[length:var(--velox-text-lg)] font-semibold leading-tight text-[var(--velox-ink)]">
                 {t("mcp.title")}
               </h2>
             </div>
             <div className="flex items-center gap-2 mt-1.5">
-              <span
-                className={`px-1.5 py-0.5 text-[11px] font-medium rounded border ${modeBadge.className}`}
-              >
+              <Badge tone={modeBadge.tone} size="sm">
                 {modeBadge.label}
-              </span>
-              <span className="text-[11.5px] font-mono text-[var(--velox-ink-soft)] truncate">
+              </Badge>
+              <span className="text-[11.5px] font-mono text-[var(--velox-ink-muted)] truncate">
                 {mcp?.listenAddr ?? "127.0.0.1:43111"}
               </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("mcp.close")}
-            className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--velox-ink-soft)] hover:text-[var(--velox-ink)] hover:bg-[var(--velox-hover)] transition-colors cursor-pointer"
-          >
+          <IconButton label={t("mcp.close")} onClick={onClose} className="-mr-1 -mt-0.5">
             <X className="w-4 h-4" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Summary metrics */}
@@ -246,7 +229,7 @@ export function McpDrawer({
 
         {/* Error banner if any */}
         {mcp?.error && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/25 text-[12px] text-[var(--velox-danger-text)]">
+          <div className="mx-4 mt-3 px-3 py-2 rounded-[var(--velox-radius-md)] bg-[var(--velox-danger-bg)] border border-[var(--velox-danger-border)] text-[length:var(--velox-text-sm)] text-[var(--velox-danger-text)]">
             {mcp.error}
           </div>
         )}
@@ -270,7 +253,7 @@ export function McpDrawer({
               return (
                 <div
                   key={backend.name}
-                  className="px-3 py-2.5 rounded-xl bg-[var(--velox-canvas)]/80 border border-[var(--velox-border-subtle)] hover:border-[var(--velox-border-strong)] transition-colors flex items-center justify-between gap-2"
+                  className="px-3 py-2.5 rounded-[var(--velox-radius-md)] bg-[var(--velox-canvas)]/80 border border-[var(--velox-border-subtle)] hover:border-[var(--velox-border-strong)] transition-colors flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

@@ -1,0 +1,304 @@
+{
+  "skills": [
+    {
+      "id": "frontend-design",
+      "name": "Frontend Design",
+      "category": "design",
+      "description": {
+        "en": "Create distinctive, production-grade frontend interfaces with strong typography, color systems and motion.",
+        "es": "Crea interfaces frontend distintivas y listas para producción con buena tipografía, color y movimiento."
+      },
+      "icon": { "letter": "FD", "color": "#ec4899" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": true,
+      "tags": ["ui", "css", "design", "typography", "web"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/frontend-design"
+    },
+    {
+      "id": "react-best-practices",
+      "name": "React Best Practices",
+      "category": "frontend",
+      "description": {
+        "en": "React and Next.js performance optimization rules from Vercel Engineering: waterfalls, bundles and rendering.",
+        "es": "Reglas de rendimiento para React y Next.js de Vercel Engineering: waterfalls, bundles y renderizado."
+      },
+      "icon": { "letter": "Re", "color": "#0ea5e9" },
+      "author": "Vercel",
+      "official": true,
+      "featured": true,
+      "tags": ["react", "nextjs", "performance", "frontend", "typescript"],
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices"
+    },
+    {
+      "id": "web-design-guidelines",
+      "name": "Web Design Guidelines",
+      "category": "design",
+      "description": {
+        "en": "Audit UI code for accessibility, keyboard navigation, contrast and Web Interface Guidelines compliance.",
+        "es": "Audita código de interfaz en accesibilidad, navegación por teclado, contraste y buenas prácticas UX."
+      },
+      "icon": { "letter": "WD", "color": "#8b5cf6" },
+      "author": "Vercel",
+      "official": true,
+      "featured": true,
+      "tags": ["ux", "accessibility", "audit", "a11y", "design"],
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines"
+    },
+    {
+      "id": "mcp-builder",
+      "name": "MCP Builder",
+      "category": "coding",
+      "description": {
+        "en": "Guide for designing, building and testing high-quality Model Context Protocol (MCP) servers in TypeScript or Python.",
+        "es": "Guía para diseñar, construir y probar servidores MCP de alta calidad en TypeScript o Python."
+      },
+      "icon": { "letter": "MC", "color": "#d97706" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": true,
+      "tags": ["mcp", "tools", "protocol", "typescript", "python"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/mcp-builder"
+    },
+    {
+      "id": "systematic-debugging",
+      "name": "Systematic Debugging",
+      "category": "coding",
+      "description": {
+        "en": "Root-cause-first debugging workflow: reproduce reliably, isolate variables and verify fixes before touching code.",
+        "es": "Flujo de depuración orientado a causa raíz: reproducir, aislar variables y verificar antes de parchear."
+      },
+      "icon": { "letter": "SD", "color": "#ef4444" },
+      "author": "obra/superpowers",
+      "official": false,
+      "featured": true,
+      "tags": ["debugging", "bugs", "root-cause", "diagnostics"],
+      "sourceUrl": "https://github.com/obra/superpowers/tree/main/skills/systematic-debugging"
+    },
+    {
+      "id": "test-driven-development",
+      "name": "Test-Driven Development",
+      "category": "testing",
+      "description": {
+        "en": "Disciplined Red-Green-Refactor TDD workflow so every feature and bugfix is backed by failing-first tests.",
+        "es": "Flujo TDD disciplinado Rojo-Verde-Refactor para respaldar cada cambio y fix con tests previos."
+      },
+      "icon": { "letter": "TD", "color": "#10b981" },
+      "author": "obra/superpowers",
+      "official": false,
+      "featured": true,
+      "tags": ["tdd", "tests", "unit-tests", "quality"],
+      "sourceUrl": "https://github.com/obra/superpowers/tree/main/skills/test-driven-development"
+    },
+    {
+      "id": "webapp-testing",
+      "name": "Webapp Testing",
+      "category": "testing",
+      "description": {
+        "en": "Test local web apps with Playwright: verify frontend behavior, capture screenshots and inspect console logs.",
+        "es": "Prueba aplicaciones web locales con Playwright: verifica comportamiento, capturas y logs de consola."
+      },
+      "icon": { "letter": "WT", "color": "#22c55e" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": true,
+      "tags": ["playwright", "e2e", "browser", "testing", "qa"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/webapp-testing"
+    },
+    {
+      "id": "supabase-postgres-best-practices",
+      "name": "Postgres Best Practices",
+      "category": "coding",
+      "description": {
+        "en": "Postgres schema design, indexing, RLS policies and query performance optimization patterns from Supabase.",
+        "es": "Diseño de esquemas Postgres, índices, políticas RLS y optimización de consultas por Supabase."
+      },
+      "icon": { "letter": "PG", "color": "#3ecf8e" },
+      "author": "Supabase",
+      "official": true,
+      "featured": true,
+      "tags": ["postgres", "sql", "supabase", "database", "indexes"],
+      "sourceUrl": "https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices"
+    },
+    {
+      "id": "composition-patterns",
+      "name": "React Composition Patterns",
+      "category": "frontend",
+      "description": {
+        "en": "Scalable React component architecture using compound components, context providers and React 19 patterns.",
+        "es": "Arquitectura escalable en React con componentes compuestos, context providers y patrones de React 19."
+      },
+      "icon": { "letter": "CP", "color": "#0284c7" },
+      "author": "Vercel",
+      "official": true,
+      "featured": false,
+      "tags": ["react", "components", "architecture", "refactoring"],
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills/tree/main/skills/composition-patterns"
+    },
+    {
+      "id": "react-native-skills",
+      "name": "React Native & Expo",
+      "category": "frontend",
+      "description": {
+        "en": "Best practices for performant mobile apps with React Native and Expo: lists, animations and native modules.",
+        "es": "Buenas prácticas para apps móviles rápidas con React Native y Expo: listas, animaciones y módulos nativos."
+      },
+      "icon": { "letter": "RN", "color": "#6366f1" },
+      "author": "Vercel",
+      "official": true,
+      "featured": false,
+      "tags": ["mobile", "expo", "react-native", "ios", "android"],
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills/tree/main/skills/react-native-skills"
+    },
+    {
+      "id": "deploy-to-vercel",
+      "name": "Deploy to Vercel",
+      "category": "devops",
+      "description": {
+        "en": "Deploy applications and preview links directly to Vercel with clean build and environment checks.",
+        "es": "Despliega aplicaciones y enlaces de preview directamente a Vercel con verificación de build."
+      },
+      "icon": { "letter": "Vc", "color": "#18181b" },
+      "author": "Vercel",
+      "official": true,
+      "featured": false,
+      "tags": ["vercel", "deploy", "hosting", "ci", "preview"],
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills/tree/main/skills/deploy-to-vercel"
+    },
+    {
+      "id": "using-git-worktrees",
+      "name": "Using Git Worktrees",
+      "category": "devops",
+      "description": {
+        "en": "Create isolated Git worktrees for parallel feature branches with smart directory hygiene and baseline verification.",
+        "es": "Crea worktrees de Git aislados para ramas paralelas con buena higiene de carpetas y verificación base."
+      },
+      "icon": { "letter": "GW", "color": "#f97316" },
+      "author": "obra/superpowers",
+      "official": false,
+      "featured": false,
+      "tags": ["git", "worktrees", "branches", "workflow"],
+      "sourceUrl": "https://github.com/obra/superpowers/tree/main/skills/using-git-worktrees"
+    },
+    {
+      "id": "hf-cli",
+      "name": "Hugging Face CLI",
+      "category": "devops",
+      "description": {
+        "en": "Download models, manage datasets, upload repos and run cloud jobs using the Hugging Face CLI.",
+        "es": "Descarga modelos, gestiona datasets, sube repos y corre trabajos en la nube con Hugging Face CLI."
+      },
+      "icon": { "letter": "HF", "color": "#ca8a04" },
+      "author": "Hugging Face",
+      "official": true,
+      "featured": false,
+      "tags": ["huggingface", "ai", "models", "cli", "datasets"],
+      "sourceUrl": "https://github.com/huggingface/skills/tree/main/skills/hf-cli"
+    },
+    {
+      "id": "writing-guidelines",
+      "name": "Writing Guidelines",
+      "category": "docs",
+      "description": {
+        "en": "Review technical documentation and prose for clarity, voice, tone and scannable structure.",
+        "es": "Revisa documentación técnica y textos en claridad, tono, consistencia y estructura fácil de escanear."
+      },
+      "icon": { "letter": "WG", "color": "#64748b" },
+      "author": "Vercel",
+      "official": true,
+      "featured": false,
+      "tags": ["docs", "writing", "prose", "markdown", "style"],
+      "sourceUrl": "https://github.com/vercel-labs/agent-skills/tree/main/skills/writing-guidelines"
+    },
+    {
+      "id": "doc-coauthoring",
+      "name": "Doc Co-Authoring",
+      "category": "docs",
+      "description": {
+        "en": "Structured workflow for co-authoring RFCs, design specs, proposals and technical documentation.",
+        "es": "Flujo estructurado para redactar RFCs, especificaciones técnicas, propuestas y documentación."
+      },
+      "icon": { "letter": "DC", "color": "#3b82f6" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": false,
+      "tags": ["rfc", "specs", "docs", "writing", "planning"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring"
+    },
+    {
+      "id": "pdf",
+      "name": "PDF Toolkit",
+      "category": "docs",
+      "description": {
+        "en": "Extract text and tables, merge, split, fill forms and generate polished PDF documents.",
+        "es": "Extrae texto y tablas, combina, divide, rellena formularios y genera documentos PDF."
+      },
+      "icon": { "letter": "PD", "color": "#dc2626" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": false,
+      "tags": ["pdf", "documents", "forms", "tables"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/pdf"
+    },
+    {
+      "id": "theme-factory",
+      "name": "Theme Factory",
+      "category": "design",
+      "description": {
+        "en": "Style documents, decks and web artifacts with cohesive curated color palettes and font pairings.",
+        "es": "Estiliza documentos, presentaciones y artefactos web con paletas de color y tipografías coherentes."
+      },
+      "icon": { "letter": "TF", "color": "#a855f7" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": false,
+      "tags": ["themes", "colors", "palettes", "styling", "design"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/theme-factory"
+    },
+    {
+      "id": "skill-creator",
+      "name": "Skill Creator",
+      "category": "productivity",
+      "description": {
+        "en": "Author, structure, test and benchmark your own reusable SKILL.md skills for coding agents.",
+        "es": "Crea, estructura, prueba y evalúa tus propias skills SKILL.md reutilizables para agentes."
+      },
+      "icon": { "letter": "SC", "color": "#14b8a6" },
+      "author": "Anthropic",
+      "official": true,
+      "featured": false,
+      "tags": ["skills", "authoring", "agents", "prompts", "meta"],
+      "sourceUrl": "https://github.com/anthropics/skills/tree/main/skills/skill-creator"
+    },
+    {
+      "id": "writing-plans",
+      "name": "Writing Plans",
+      "category": "productivity",
+      "description": {
+        "en": "Turn specs and requirements into step-by-step implementation plans with clear verification milestones.",
+        "es": "Convierte especificaciones en planes de implementación paso a paso con hitos verificables."
+      },
+      "icon": { "letter": "WP", "color": "#06b6d4" },
+      "author": "obra/superpowers",
+      "official": false,
+      "featured": false,
+      "tags": ["planning", "specs", "milestones", "workflow"],
+      "sourceUrl": "https://github.com/obra/superpowers/tree/main/skills/writing-plans"
+    },
+    {
+      "id": "requesting-code-review",
+      "name": "Code Review Workflow",
+      "category": "coding",
+      "description": {
+        "en": "Run structured pre-merge code reviews catching regressions, missing tests and contract mismatches early.",
+        "es": "Ejecuta revisiones de código estructuradas antes del merge detectando regresiones y contratos rotos."
+      },
+      "icon": { "letter": "CR", "color": "#f59e0b" },
+      "author": "obra/superpowers",
+      "official": false,
+      "featured": false,
+      "tags": ["review", "pr", "quality", "git"],
+      "sourceUrl": "https://github.com/obra/superpowers/tree/main/skills/requesting-code-review"
+    }
+  ]
+}

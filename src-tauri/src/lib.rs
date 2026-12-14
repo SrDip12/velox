@@ -12,6 +12,8 @@ pub mod usage;
 pub mod git;
 // == Lane K ==
 pub mod connectors;
+// == Lane V1 ==
+pub mod skills;
 
 use crate::domain::config::VeloxConfig;
 use crate::mcp::gateway::McpGatewayManager;
@@ -133,6 +135,7 @@ pub fn run() {
             commands::sessions::move_session_cwd,
             commands::sessions::reorder_sessions,
             commands::sessions::set_session_shared,
+            commands::sessions::set_session_keep_awake, // == Lane S ==
             commands::sessions::write_pty,
             commands::sessions::resize_pty,
             commands::sessions::get_scrollback,
@@ -162,6 +165,9 @@ pub fn run() {
             commands::graph::set_session_leader,
             commands::graph::reset_session_leader,
             commands::graph::clear_session_graph_history,
+            // == Lane U ==
+            commands::graph::send_local_session_message,
+            commands::graph::spawn_graph_worker,
             commands::usage::get_usage,
             commands::usage::test_usage_command,
             // == Lane L ==
@@ -193,6 +199,21 @@ pub fn run() {
             commands::connectors::remove_custom_connector,
             commands::connectors::list_import_candidates,
             commands::connectors::import_claude_mcp,
+            // == Lane Q ==
+            commands::connectors::list_connector_tools,
+            commands::connectors::call_connector_tool,
+            commands::connectors::connector_logs,
+            commands::connectors::restart_connector,
+            commands::connectors::search_connector_registry,
+            commands::connectors::add_registry_connector,
+            // == Lane V1 ==
+            commands::skills::list_skills,
+            commands::skills::install_catalog_skill,
+            commands::skills::install_skill_from_github,
+            commands::skills::install_skill_from_folder,
+            commands::skills::set_skill_targets,
+            commands::skills::remove_skill,
+            commands::skills::read_skill_content,
             commands::spotify::spotify_state,
             commands::spotify::spotify_login,
             commands::spotify::spotify_cancel_login,
@@ -212,9 +233,21 @@ pub fn run() {
             commands::spotify::spotify_open_dashboard,
             commands::spotify::spotify_lyrics,
             commands::spotify::spotify_cover_data_url,
+            // == Lane V3 ==
+            commands::updater::get_updater_status,
+            commands::updater::check_for_update,
+            commands::updater::download_and_install_update,
+            commands::updater::restart_for_update,
+            commands::updater::open_config_dir,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            // == Lane V3 ==
+            if commands::updater::is_updater_configured(&handle) {
+                if let Err(err) = handle.plugin(tauri_plugin_updater::Builder::new().build()) {
+                    tracing::warn!(error = %err, "failed to register updater plugin");
+                }
+            }
             commands::notify::init(&handle);
             let setup_state = state.clone();
 

@@ -137,14 +137,287 @@
   animation: velox-beam-failed-flash 1000ms ease-out forwards;
 }
 
+/* Short glide for wheel / button zoom so steps never snap. */
+.velox-viewport-smooth {
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---- Card-planets ------------------------------------------------------------------------ */
+
+.velox-planet {
+  transition: opacity 180ms ease;
+}
+
+.velox-planet-card {
+  background-color: color-mix(in srgb, var(--velox-surface) 96%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--planet-color, var(--velox-accent)) 11%, transparent) 0%,
+    transparent 62%
+  );
+  border: 1px solid var(--velox-border);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  transition:
+    border-color 160ms ease,
+    box-shadow 180ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-color-mode="light"] .velox-planet-card {
+  background-color: color-mix(in srgb, var(--velox-surface) 97%, white);
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.22);
+}
+
+.velox-planet:hover .velox-planet-card {
+  border-color: var(--velox-border-strong);
+  transform: translateY(-1px);
+}
+
+.velox-planet[data-selected="true"] .velox-planet-card {
+  border-color: color-mix(in srgb, var(--velox-accent) 70%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--velox-accent) 22%, transparent),
+    0 14px 30px -14px rgba(0, 0, 0, 0.6);
+}
+
+.velox-planet[data-dim="true"] .velox-planet-card,
+.velox-planet[data-dim="true"] .velox-planet-orb {
+  opacity: 0.62;
+}
+
+.velox-planet[data-filtered-out="true"] {
+  opacity: 0.24;
+  filter: saturate(0.35);
+}
+
+.velox-planet[data-filter-match="true"] .velox-planet-card {
+  border-color: color-mix(in srgb, var(--velox-accent) 62%, transparent);
+}
+
+.velox-planet-orb {
+  background:
+    radial-gradient(
+      circle at 32% 28%,
+      color-mix(in srgb, var(--planet-color, var(--velox-accent)) 26%, var(--velox-elevated)) 0%,
+      var(--velox-surface) 72%
+    );
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+[data-color-mode="light"] .velox-planet-orb {
+  background: radial-gradient(
+    circle at 32% 28%,
+    color-mix(in srgb, var(--planet-color, var(--velox-accent)) 16%, white) 0%,
+    color-mix(in srgb, var(--velox-surface) 92%, white) 72%
+  );
+}
+
+.velox-planet:hover .velox-planet-orb {
+  transform: scale(1.05);
+}
+
+/* ---- Status rings (one per state; only "working", "starting" and "needsYou" animate) -------- */
+
+.velox-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.velox-ring--waiting {
+  border: 1.5px solid color-mix(in srgb, var(--ring-color) 58%, transparent);
+}
+
+.velox-ring--working {
+  border: 1.5px solid color-mix(in srgb, var(--ring-color) 28%, transparent);
+}
+
+/* Spinning comet arc drawn with a conic gradient masked into a ring (compositor-only). */
+.velox-ring--working::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0turn,
+    color-mix(in srgb, var(--ring-color) 20%, transparent) 0.35turn,
+    var(--ring-color) 0.72turn,
+    transparent 0.73turn
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: velox-ring-spin 1.25s linear infinite;
+}
+
+.velox-ring--starting {
+  border: 2px dashed color-mix(in srgb, var(--ring-color) 70%, transparent);
+  animation: velox-ring-spin 3.2s linear infinite;
+}
+
+.velox-ring--needsYou {
+  border: 2px solid var(--velox-warning-text);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--velox-warning-text) 45%, transparent);
+  animation: velox-ring-attention 1.3s ease-in-out infinite;
+}
+
+.velox-ring--sleeping {
+  border: 1.5px dashed var(--velox-border-strong);
+}
+
+.velox-ring--exited {
+  border: 1.5px solid var(--velox-border-strong);
+}
+
+.velox-ring--error {
+  border: 2px solid var(--velox-danger-text);
+}
+
+/* Thin golden halo for sessions pinned "always awake". */
+.velox-ring-keep-awake {
+  position: absolute;
+  inset: -9px;
+  border-radius: 9999px;
+  border: 1px dotted color-mix(in srgb, var(--velox-warning-text) 70%, transparent);
+  pointer-events: none;
+}
+
+@keyframes velox-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes velox-ring-attention {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* One-shot ripple when a message lands on a planet (mounted only while its pulse lives). */
+.velox-ring-arrival {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid var(--ring-color, var(--velox-accent));
+  pointer-events: none;
+  opacity: 0;
+  animation: velox-ring-arrival 650ms ease-out 820ms forwards;
+}
+
+@keyframes velox-ring-arrival {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+/* Breathing dot in the status row while a message waits for delivery. */
+.velox-dot-breathe {
+  animation: velox-ring-attention 1.05s ease-in-out infinite;
+}
+
+/* ---- Message comets (CSS motion path; start the moment they mount, then remove themselves) - */
+
+.velox-comet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 6px;
+  border-radius: 9999px;
+  pointer-events: none;
+  offset-rotate: auto;
+  offset-anchor: 88% 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--comet-color) 55%, transparent) 55%,
+    var(--comet-core) 100%
+  );
+  filter: drop-shadow(0 0 5px var(--comet-color));
+  opacity: 0;
+  animation: velox-comet-travel 950ms cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+
+.velox-comet--reverse {
+  offset-rotate: auto 180deg;
+  offset-anchor: 12% 50%;
+  background: linear-gradient(
+    270deg,
+    transparent 0%,
+    color-mix(in srgb, var(--comet-color) 55%, transparent) 55%,
+    var(--comet-core) 100%
+  );
+  animation-name: velox-comet-travel-reverse;
+}
+
+@keyframes velox-comet-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes velox-comet-travel-reverse {
+  0% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .velox-viewport-animated {
+  .velox-viewport-animated,
+  .velox-viewport-smooth,
+  .velox-planet-card,
+  .velox-planet-orb {
     transition: none;
   }
   .velox-star-working-ring,
   .velox-star-queued-ring,
   .velox-star-failed,
-  .velox-beam-failed {
+  .velox-beam-failed,
+  .velox-ring--working::after,
+  .velox-ring--starting,
+  .velox-ring--needsYou,
+  .velox-dot-breathe {
     animation: none;
+  }
+  .velox-ring-arrival,
+  .velox-comet {
+    display: none;
   }
 }

@@ -10,6 +10,13 @@ const GLYPHS: Record<string, LucideIcon> = {
   filesystem: FolderTree,
 };
 
+/** The color a connector is drawn in: its brand color, or the theme ink for near-black brands. */
+export function tileColor(connector: Pick<ConnectorInfo, "id" | "icon" | "custom">): string {
+  const brand = connector.custom ? undefined : BRAND_ICONS[connector.id];
+  const color = brand?.hex ?? connector.icon.color;
+  return isDarkColor(color) ? "var(--velox-ink)" : color;
+}
+
 /**
  * Logo tile: the brand logo (monochrome, brand color) on a soft tint of that color. Very dark
  * brand colors (GitHub, Notion) draw in the theme's ink so they stay visible on dark themes.

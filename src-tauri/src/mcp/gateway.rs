@@ -58,12 +58,15 @@ fn build_backends_map(
     file.backends
         .into_iter()
         .map(|(name, cfg)| {
-            let backend = Arc::new(StdioMcpBackend::new_with_schema_cache(
-                name.clone(),
-                cfg,
-                &disk_cache,
-                schema_cache_path.map(Path::to_path_buf),
-            ));
+            let backend = Arc::new(
+                StdioMcpBackend::new_with_schema_cache(
+                    name.clone(),
+                    cfg,
+                    &disk_cache,
+                    schema_cache_path.map(Path::to_path_buf),
+                )
+                .with_stats(crate::connectors::runtime::stats_for(&name)), // == Lane Q ==
+            );
             (name, backend)
         })
         .collect()
@@ -135,12 +138,15 @@ impl McpGatewayManager {
             for (name, cfg) in file.backends {
                 let backend = match guard.get(&name) {
                     Some(existing) if existing.config() == &cfg => Arc::clone(existing),
-                    _ => Arc::new(StdioMcpBackend::new_with_schema_cache(
-                        name.clone(),
-                        cfg,
-                        &disk_cache,
-                        self.inner.schema_cache_path.clone(),
-                    )),
+                    _ => Arc::new(
+                        StdioMcpBackend::new_with_schema_cache(
+                            name.clone(),
+                            cfg,
+                            &disk_cache,
+                            self.inner.schema_cache_path.clone(),
+                        )
+                        .with_stats(crate::connectors::runtime::stats_for(&name)), // == Lane Q ==
+                    ),
                 };
                 next.insert(name, backend);
             }
@@ -165,6 +171,26 @@ impl McpGatewayManager {
             Some(b) => b.handle_jsonrpc(body).await,
             None => Err(VeloxError::Mcp(format!("Unknown MCP backend: {name}"))),
         }
+    }
+
+    // == Lane Q ==
+    /// Stops backend `name` and starts it again in the background (the hub's "Restart"). The
+    /// start (which may wait for an OAuth sign-in) is reported through the connector runtime.
+    pub async fn restart_backend(&self, name: &str) -> VeloxResult<()> {
+        let backend = self
+            .inner
+            .backends
+            .read()
+            .await
+            .get(name)
+            .cloned()
+            .ok_or_else(|| VeloxError::Mcp(format!("Unknown MCP backend: {name}")))?;
+        backend.sleep().await;
+        backend.stats().event("Restart requested");
+        tokio::spawn(async move {
+            let _ = backend.wake().await;
+        });
+        Ok(())
     }
 
     #[cfg(test)]
@@ -568,6 +594,79 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         let _ = std::fs::remove_dir_all(&dir);
         assert!(gone, "backend process {pid} should be killed by sleep");
         assert_eq!(mgr.snapshot().await.active_backends, 0);
+    }
+
+    // == Lane Q ==
+    /// A real process whose stderr prints its secret: the connector log must show `••••`, the
+    /// tool call must be counted, and a restart must start a new process.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn real_backend_stderr_is_logged_redacted_and_calls_are_counted() {
+        use crate::connectors::runtime::{existing_stats, LogStream};
+        use crate::connectors::secrets::{secret_name, secret_ref, system_store};
+
+        let dir = std::env::temp_dir().join(format!("velox-mcp-q-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let script = dir.join("server.ps1");
+        let noisy = format!(
+            "[Console]::Error.WriteLine(\"booting with token $env:Q_TOKEN\")\n{PS_FAKE_SERVER}"
+        );
+        std::fs::write(&script, noisy).expect("write script");
+
+        let connector = format!("q-test-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+        let secret = secret_name(&connector, "token");
+        let value = format!("qsecret-{}", uuid::Uuid::new_v4().simple());
+        system_store().set(&secret, &value).expect("store secret");
+
+        let backend_name = format!("{connector}-gw");
+        let file = dir.join("backends.json");
+        let backends = json!({ "backends": { backend_name.clone(): {
+            "command": "powershell",
+            "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script],
+            "env": { "Q_TOKEN": secret_ref(&secret) },
+            "idleMs": 60000
+        }}});
+        std::fs::write(&file, backends.to_string()).expect("write backends.json");
+        let mgr = McpGatewayManager::with_schema_cache_path(file, 0, None);
+
+        let call = json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"x"}});
+        let response = mgr.call_backend(&backend_name, call).await;
+        let stats = existing_stats(&backend_name).expect("gateway registered stats");
+        let first_pid = mgr.backend(&backend_name).await.unwrap().pid();
+
+        // stderr arrives asynchronously.
+        let mut stderr_line = None;
+        for _ in 0..50 {
+            stderr_line = stats
+                .logs()
+                .into_iter()
+                .find(|l| l.stream == LogStream::Stderr)
+                .map(|l| l.text);
+            if stderr_line.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+
+        mgr.restart_backend(&backend_name).await.expect("restart");
+        let mut second_pid = None;
+        for _ in 0..80 {
+            second_pid = mgr.backend(&backend_name).await.unwrap().pid();
+            if second_pid.is_some() && second_pid != first_pid {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        mgr.sleep_all().await.expect("sleep all");
+        let _ = system_store().delete(&secret);
+        let _ = std::fs::remove_dir_all(&dir);
+
+        response.expect("tool call").expect("answer");
+        assert_eq!(stats.snapshot().call_count, 1);
+        assert_eq!(stderr_line.as_deref(), Some("booting with token ••••"));
+        assert!(stats.logs().iter().all(|l| !l.text.contains(&value)));
+        assert!(stats.logs().iter().any(|l| l.text == "Restart requested"));
+        assert!(second_pid.is_some() && second_pid != first_pid, "restart starts a new process");
     }
 
     struct CaptureSessionBuiltin {

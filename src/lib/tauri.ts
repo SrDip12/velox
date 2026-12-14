@@ -2,6 +2,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { decodePtyFrame, type PtyChunk } from "./ptyFrame.ts";
 import { createMockSessionGraph } from "./sessionGraphMock.ts";
+// == Lane T == (dev-only `?stress=1` mock data)
+import {
+  isStressMode,
+  stressSessions,
+  stressSpawnRequests,
+  STRESS_WORKSPACES,
+} from "./devStressMock.ts";
 // == Lane K ==
 import { connectorsTauriApi, createConnectorsMock } from "./connectorsApi.ts";
 import type {
@@ -312,6 +319,13 @@ function createDevMockApi() {
     },
   ];
 
+  // == Lane T ==
+  const stress = isStressMode();
+  if (stress) {
+    sessions = stressSessions(sessions, now);
+    config = { ...config, workspaces: STRESS_WORKSPACES };
+  }
+
   const sessionGraph = createMockSessionGraph(() => sessions);
 
   let mcp: McpGatewaySnapshot = {
@@ -444,12 +458,19 @@ function createDevMockApi() {
     // Claude Code reports its task as the window title ("✳ <summary>"); mimic it so the
     // sidebar / title bar task labels show up in the browser preview.
     const osc = s.agentKind === "claude" ? "\x1b]0;✳ Polish the title bar and sidebar\x07" : "";
+    // == Lane T: keep the mock banner box aligned even with long session titles ==
+    const boxWidth = 59;
+    const rawHeader = `  Velox Preview · ${s.title} (${s.agentKind})`;
+    const headerChars = Array.from(rawHeader);
+    const headerLine =
+      headerChars.length > boxWidth - 1
+        ? `${headerChars.slice(0, boxWidth - 2).join("")}… `
+        : rawHeader.padEnd(boxWidth);
     return (
       osc +
-      `${color}╭───────────────────────────────────────────────────────────╮\r\n` +
-      `│  Velox Preview · ${s.title.padEnd(20)} (${s.agentKind})`.padEnd(60) +
-      `│\r\n` +
-      `╰───────────────────────────────────────────────────────────╯\x1b[0m\r\n\r\n` +
+      `${color}╭${"─".repeat(boxWidth)}╮\r\n` +
+      `│${headerLine}│\r\n` +
+      `╰${"─".repeat(boxWidth)}╯\x1b[0m\r\n\r\n` +
       `\x1b[90m  cwd:\x1b[0m ${s.cwd}\r\n` +
       `\x1b[90m  tip:\x1b[0m Press \x1b[1mCtrl+K\x1b[0m for Command Palette · \x1b[1mCtrl+/\x1b[0m for Shortcuts\r\n\r\n` +
       `${color}❯\x1b[0m `
@@ -515,11 +536,16 @@ function createDevMockApi() {
     },
     sleepIdleSessions: async (excludeSessionId?: string | null) => {
       sessions = sessions.map((s) =>
-        s.id === excludeSessionId || s.status !== "running"
+        s.id === excludeSessionId || s.status !== "running" || s.keepAwake
           ? s
           : { ...s, status: "sleeping", pid: null, memoryMb: 0 },
       );
       return [...sessions];
+    },
+    // == Round 5 contract (lane S implements set_session_keep_awake in Rust) ==
+    setSessionKeepAwake: async (sessionId: string, keepAwake: boolean) => {
+      sessions = sessions.map((s) => (s.id === sessionId ? { ...s, keepAwake } : s));
+      return sessions.find((s) => s.id === sessionId)!;
     },
     closeSession: async (sessionId: string) => {
       sessions = sessions.filter((s) => s.id !== sessionId);
@@ -960,7 +986,8 @@ function createDevMockApi() {
       url: "https://github.com/velox/demo/pull/42",
       stdout: "https://github.com/velox/demo/pull/42",
     }),
-    listSpawnRequests: async (): Promise<SpawnRequestTicket[]> => [],
+    listSpawnRequests: async (): Promise<SpawnRequestTicket[]> =>
+      stress ? stressSpawnRequests(now) : [], // == Lane T ==
     respondSpawnRequest: async (
       requestId: string,
       accept: boolean,
@@ -1021,6 +1048,10 @@ const tauriApi = {
     invoke<SessionRecord>("wake_session", { sessionId, cols, rows }),
   sleepSession: (sessionId: string) =>
     invoke<SessionRecord>("sleep_session", { sessionId }),
+  // == Round 5 contract (lane S) ==
+  /** Pins a session awake: auto-hibernate and "Sleep idle sessions" skip it; it wakes on startup. */
+  setSessionKeepAwake: (sessionId: string, keepAwake: boolean) =>
+    invoke<SessionRecord>("set_session_keep_awake", { sessionId, keepAwake }),
   sleepIdleSessions: (excludeSessionId?: string | null) =>
     invoke<SessionRecord[]>("sleep_idle_sessions", {
       excludeSessionId: excludeSessionId ?? null,
