@@ -45,6 +45,8 @@ import { AgentIcon } from "./icons/AgentIcons";
 import { Badge } from "./ui"; // == Lane T ==
 import { requestMobilePairing } from "./mobile/mobileSettings"; // Lane L
 import { Smartphone } from "lucide-react"; // Lane L
+// == Lane V2 ==
+import { openOnboarding } from "../lib/onboardingState";
 import {
   FIND_IN_TERMINAL_SHORTCUT,
   TOGGLE_CHANGES_SHORTCUT,
@@ -454,6 +456,16 @@ export function CommandPalette({
         shortcut: "Ctrl+/",
         icon: <Keyboard className="w-4 h-4 text-[var(--velox-ink-secondary)]" />,
         run: onOpenShortcuts,
+      },
+      // == Lane V2 ==
+      {
+        id: "action:onboarding",
+        section: "preferences",
+        label: t("palette.action.onboarding"),
+        subtitle: t("palette.action.onboarding.sub"),
+        keywords: "onboarding welcome guide start tour setup bienvenida guia inicio primer arranque",
+        icon: <Sparkles className="w-4 h-4 text-[var(--velox-accent-soft)]" />,
+        run: openOnboarding,
       },
       {
         id: "action:themes",

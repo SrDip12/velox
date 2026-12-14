@@ -68,6 +68,8 @@ import type {
   VeloxConfig,
   WorkspaceConfig,
 } from "./types/ipc";
+// == Lane V2 ==
+import { OnboardingHost } from "./components/onboarding/OnboardingHost";
 
 // Lazily code-split overlay modals & drawers to keep initial startup bundle lean
 const AgentLauncherModal = lazy(() =>
@@ -1512,6 +1514,19 @@ export function App() {
       )}
 
       <DailyStatsHost />
+      {/* == Lane V2 == */}
+      <OnboardingHost
+        loading={loading}
+        sessionCount={sessions.length}
+        presets={presets}
+        themePreference={themePreference}
+        colorMode={colorMode}
+        animatedBackgrounds={animated}
+        onSelectTheme={handleSelectTheme}
+        onChangeColorMode={handleChangeColorMode}
+        onToggleAnimated={handleToggleAnimated}
+        onLaunchPreset={handleQuickLaunch}
+      />
       {/* == Lane I == */}
       {pendingSpawnRequests.length > 0 && (
         <Suspense fallback={null}>

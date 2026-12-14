@@ -1186,6 +1186,46 @@ export const en = {
   // (end of lane U)
 
   // == Lane V keys (phase 2) go below ==
+  // == Lane V2 keys (onboarding) go below ==
+  "palette.action.onboarding": "Show welcome guide",
+  "palette.action.onboarding.sub": "Revisit language, theme, detected agents, and connectors",
+  "onboarding.stepCounter": "Step {current} of {total}",
+  "onboarding.skip": "Skip",
+  "onboarding.back": "Back",
+  "onboarding.next": "Continue",
+  "onboarding.start": "Get started",
+  "onboarding.finish": "Start using Velox",
+  "onboarding.finishAndLaunch": "Create first {agent} session",
+  "onboarding.openConnectorsToggle": "Open Connectors Hub when finished",
+  "onboarding.openConnectorsToggleHint": "Connect GitHub, Linear, Notion and more in one click",
+  "onboarding.step.welcome": "Welcome",
+  "onboarding.step.theme": "Theme",
+  "onboarding.step.agents": "Agents",
+  "onboarding.step.connectors": "Connectors",
+  "onboarding.welcome.title": "Orchestrate all your AI agents from one calm cockpit",
+  "onboarding.welcome.subtitle": "Run Claude Code, Antigravity, Codex and OpenCode side by side with shared MCP tools and zero clutter.",
+  "onboarding.welcome.langLabel": "Choose your language",
+  "onboarding.welcome.feat.parallel": "Parallel sessions & split view",
+  "onboarding.welcome.feat.mcp": "Shared lazy MCP gateway",
+  "onboarding.welcome.feat.themes": "Curated dark & daylight themes",
+  "onboarding.theme.title": "Make Velox feel yours",
+  "onboarding.theme.subtitle": "Pick a color mode and theme — changes apply live behind this window.",
+  "onboarding.agents.title": "Detected agents on this PC",
+  "onboarding.agents.subtitle": "Pick your preferred default agent. You can open and mix any agent anytime.",
+  "onboarding.agents.installed": "Installed",
+  "onboarding.agents.missing": "Not detected",
+  "onboarding.agents.howToInstall": "How to install",
+  "onboarding.agents.preferred": "Default",
+  "onboarding.agents.selectedHint": "Ready to start with {agent} when you finish.",
+  "onboarding.agents.summary": "{installed} of {total} ready",
+  "onboarding.connectors.title": "Connect your tools once",
+  "onboarding.connectors.subtitle": "Every connector works across Claude, Antigravity, Codex and OpenCode via Velox's shared MCP gateway.",
+  "onboarding.connectors.loading": "Loading recommended connectors…",
+  "onboarding.connectors.access.connected": "Connected",
+  "onboarding.connectors.access.noSetup": "No setup",
+  "onboarding.connectors.access.oneClick": "One-click login",
+  "onboarding.connectors.access.apiToken": "API token",
+  // (end of lane V2)
   // (end of lane V)
 } as const;
 
