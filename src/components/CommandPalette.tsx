@@ -47,6 +47,8 @@ import { requestMobilePairing } from "./mobile/mobileSettings"; // Lane L
 import { Smartphone } from "lucide-react"; // Lane L
 import { Coffee } from "lucide-react"; // == Lane S ==
 import { setKeepAwake } from "../lib/keepAwake"; // == Lane S ==
+// == Lane V2 ==
+import { openOnboarding } from "../lib/onboardingState";
 import {
   FIND_IN_TERMINAL_SHORTCUT,
   TOGGLE_CHANGES_SHORTCUT,
@@ -477,6 +479,16 @@ export function CommandPalette({
         shortcut: "Ctrl+/",
         icon: <Keyboard className="w-4 h-4 text-[var(--velox-ink-secondary)]" />,
         run: onOpenShortcuts,
+      },
+      // == Lane V2 ==
+      {
+        id: "action:onboarding",
+        section: "preferences",
+        label: t("palette.action.onboarding"),
+        subtitle: t("palette.action.onboarding.sub"),
+        keywords: "onboarding welcome guide start tour setup bienvenida guia inicio primer arranque",
+        icon: <Sparkles className="w-4 h-4 text-[var(--velox-accent-soft)]" />,
+        run: openOnboarding,
       },
       {
         id: "action:themes",
