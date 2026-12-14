@@ -220,9 +220,21 @@ pub fn run() {
             commands::spotify::spotify_open_dashboard,
             commands::spotify::spotify_lyrics,
             commands::spotify::spotify_cover_data_url,
+            // == Lane V3 ==
+            commands::updater::get_updater_status,
+            commands::updater::check_for_update,
+            commands::updater::download_and_install_update,
+            commands::updater::restart_for_update,
+            commands::updater::open_config_dir,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            // == Lane V3 ==
+            if commands::updater::is_updater_configured(&handle) {
+                if let Err(err) = handle.plugin(tauri_plugin_updater::Builder::new().build()) {
+                    tracing::warn!(error = %err, "failed to register updater plugin");
+                }
+            }
             commands::notify::init(&handle);
             let setup_state = state.clone();
 

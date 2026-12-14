@@ -1248,5 +1248,33 @@ export const es: Record<MessageKey, string> = {
   // (end of lane U)
 
   // == Lane V keys (phase 2) go below ==
+  // == Lane V3 keys (packaging & updates) go below ==
+  "updater.title": "Actualizaciones automáticas",
+  "updater.searchDesc": "Comprueba nuevas versiones de Velox, descárgalas con progreso y reinicia para instalar.",
+  "updater.idleDesc": "Versión instalada v{version}. Comprueba si hay versiones firmadas en GitHub Releases.",
+  "updater.checkingDesc": "Comprobando si hay nuevas versiones de Velox…",
+  "updater.upToDateDesc": "Ya tienes la última versión (v{version}) · Comprobado a las {time}.",
+  "updater.availableDesc": "Velox v{version} está lista para descargar e instalar.",
+  "updater.availableWithDateDesc": "Velox v{version} ({date}) está lista para descargar e instalar.",
+  "updater.downloadingDesc": "Descargando Velox v{version}…",
+  "updater.readyDesc": "Velox v{version} está lista. Reinicia para completar la instalación.",
+  "updater.errorDesc": "No se pudo completar la comprobación. Inténtalo de nuevo en un momento.",
+  "updater.unconfiguredDesc": "Actualizaciones automáticas no configuradas en esta compilación local.",
+  "updater.badge.local": "Compilación local",
+  "updater.badge.upToDate": "Al día",
+  "updater.badge.downloading": "Descargando",
+  "updater.badge.ready": "Lista para reiniciar",
+  "updater.badge.error": "Error",
+  "updater.action.check": "Buscar actualizaciones",
+  "updater.action.checking": "Comprobando…",
+  "updater.action.install": "Descargar e instalar",
+  "updater.action.restart": "Reiniciar Velox",
+  "updater.action.retry": "Reintentar",
+  "updater.releaseNotes": "Novedades",
+  "updater.err.generic": "No se pudo comprobar si hay actualizaciones.",
+  "updater.err.download": "No se pudo descargar el paquete de actualización.",
+  "updater.openFolder": "Abrir carpeta",
+  "updater.openFolderErr": "No se pudo abrir la carpeta de configuración en el Explorador.",
+  // (end of lane V3)
   // (end of lane V)
 };

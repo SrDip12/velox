@@ -1,0 +1,89 @@
+name: Release Velox (Windows NSIS + Updater)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_draft:
+        description: "Create GitHub Release as draft"
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows NSIS installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate frontend build & Node tests
+        run: |
+          pnpm build
+          node --test tests/*.test.ts
+
+      - name: Validate Rust crate
+        run: cargo check --manifest-path src-tauri/Cargo.toml --tests
+
+      - name: Detect updater signing key
+        id: signing
+        shell: pwsh
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if ($env:HAS_SIGNING_KEY -eq "true") {
+            "enabled=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "enabled=false" >> $env:GITHUB_OUTPUT
+            Write-Host "::notice::TAURI_SIGNING_PRIVATE_KEY is not configured; building unsigned NSIS installer without latest.json."
+          }
+
+      - name: Build NSIS installer & create draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VELOX_UPDATER_PUBKEY: ${{ vars.VELOX_UPDATER_PUBKEY }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Velox v__VERSION__"
+          releaseBody: |
+            Instalador de Velox para Windows (NSIS, instalación por usuario sin permisos de administrador).
+
+            Ver `docs/RELEASING.md` para detalles de verificación y auto-actualización.
+          releaseDraft: ${{ inputs.release_draft != '' && inputs.release_draft || true }}
+          prerelease: false
+          includeUpdaterJson: ${{ steps.signing.outputs.enabled == 'true' }}
+          args: --bundles nsis

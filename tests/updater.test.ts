@@ -1,0 +1,94 @@
+// == Lane V3 == Unit tests for updater version comparison, progress formatting, and mock parsing.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  compareVersions,
+  computeProgressPercent,
+  formatBytes,
+  isNewerVersion,
+  parseSemver,
+  parseUpdateMockMode,
+  summarizeReleaseNotes,
+} from "../src/lib/updaterModel.ts";
+
+test("parseSemver handles plain, v-prefixed, prerelease, and invalid versions", () => {
+  assert.deepEqual(parseSemver("0.1.0"), { major: 0, minor: 1, patch: 0, prerelease: null });
+  assert.deepEqual(parseSemver("v1.2.3-beta.4"), {
+    major: 1,
+    minor: 2,
+    patch: 3,
+    prerelease: "beta.4",
+  });
+  assert.deepEqual(parseSemver("2.0.0+build.99"), {
+    major: 2,
+    minor: 0,
+    patch: 0,
+    prerelease: null,
+  });
+  assert.equal(parseSemver(""), null);
+  assert.equal(parseSemver("not-a-version"), null);
+  assert.equal(parseSemver("1.2"), null);
+});
+
+test("compareVersions and isNewerVersion follow semver precedence", () => {
+  assert.equal(compareVersions("0.1.0", "0.1.0"), 0);
+  assert.equal(compareVersions("v0.2.0", "0.1.9"), 1);
+  assert.equal(compareVersions("0.1.9", "0.2.0"), -1);
+  assert.equal(compareVersions("1.0.0", "1.0.0-rc.1"), 1);
+  assert.equal(compareVersions("1.0.0-beta.2", "1.0.0-beta.10"), -1);
+
+  assert.equal(isNewerVersion("0.2.0", "0.1.0"), true);
+  assert.equal(isNewerVersion("0.1.0", "0.1.0"), false);
+  assert.equal(isNewerVersion("0.1.0-rc.1", "0.1.0"), false);
+});
+
+test("formatBytes formats byte sizes cleanly across units", () => {
+  assert.equal(formatBytes(0), "0 B");
+  assert.equal(formatBytes(-50), "0 B");
+  assert.equal(formatBytes(512), "512 B");
+  assert.equal(formatBytes(1536), "1.5 KB");
+  assert.equal(formatBytes(250 * 1024), "250 KB");
+  assert.equal(formatBytes(18.4 * 1024 * 1024), "18.4 MB");
+  assert.equal(formatBytes(1.25 * 1024 * 1024 * 1024), "1.25 GB");
+});
+
+test("computeProgressPercent clamps values and handles unknown totals", () => {
+  assert.equal(computeProgressPercent(50, 100), 50);
+  assert.equal(computeProgressPercent(0, 100), 0);
+  assert.equal(computeProgressPercent(150, 100), 100);
+  assert.equal(computeProgressPercent(-10, 100), 0);
+  assert.equal(computeProgressPercent(1024, null), null);
+  assert.equal(computeProgressPercent(1024, 0), null);
+});
+
+test("summarizeReleaseNotes strips markdown headings, normalizes bullets, and caps lines", () => {
+  const md = [
+    "## Highlights",
+    "",
+    "- First feature",
+    "* Second feature",
+    "  - Third feature",
+    "- Fourth feature",
+    "- Fifth feature",
+  ].join("\n");
+
+  assert.deepEqual(summarizeReleaseNotes(md, 4), [
+    "Highlights",
+    "• First feature",
+    "• Second feature",
+    "• Third feature",
+  ]);
+  assert.deepEqual(summarizeReleaseNotes("", 4), []);
+  assert.deepEqual(summarizeReleaseNotes(null, 4), []);
+});
+
+test("parseUpdateMockMode parses supported query values and ignores unknown ones", () => {
+  assert.equal(parseUpdateMockMode("?updateMock=available"), "available");
+  assert.equal(parseUpdateMockMode("?foo=1&updateMock=upToDate"), "upToDate");
+  assert.equal(parseUpdateMockMode("?updateMock=error"), "error");
+  assert.equal(parseUpdateMockMode("?updateMock=unconfigured"), "unconfigured");
+  assert.equal(parseUpdateMockMode("?updateMock=downloading"), "downloading");
+  assert.equal(parseUpdateMockMode("?updateMock=ready"), "ready");
+  assert.equal(parseUpdateMockMode("?updateMock=bogus"), null);
+  assert.equal(parseUpdateMockMode(""), null);
+});

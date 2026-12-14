@@ -14,3 +14,5 @@ pub mod mobile;
 pub mod git;
 // == Lane K ==
 pub mod connectors;
+// == Lane V3 ==
+pub mod updater;

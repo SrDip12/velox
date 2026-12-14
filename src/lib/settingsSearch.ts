@@ -191,6 +191,14 @@ export const SETTINGS_INDEX: readonly SettingIndexEntry[] = [
     descKey: "settings.about.versionDesc",
     keywords: "about version build velox acerca version",
   },
+  // == Lane V3 ==
+  {
+    id: "about-updates",
+    section: "about",
+    titleKey: "updater.title",
+    descKey: "updater.searchDesc",
+    keywords: "update updates auto upgrade release version check download install actualizar actualizaciones descargar",
+  },
   {
     id: "about-repo",
     section: "about",

@@ -31,10 +31,34 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
+    "publisher": "Velox",
+    "category": "DeveloperTool",
+    "shortDescription": "Lightweight Rust workspace terminal for AI coding agents",
+    "longDescription": "Lightweight Rust Agentic Development Environment terminal with lazy sessions, always-awake pinning, and scale-to-zero MCP gateway.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Spanish", "English"],
+        "displayLanguageSelector": false,
+        "compression": "lzma"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "windows": {
+        "installMode": "passive"
+      },
+      "endpoints": [
+        "https://github.com/zredo19/velox/releases/latest/download/latest.json"
+      ],
+      "pubkey": ""
+    }
   }
 }
